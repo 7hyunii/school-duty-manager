@@ -1,0 +1,1645 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>업무분장 취합·배정</title>
+  <style>
+    :root {
+      --ink: #17182e;
+      --muted: #555a72;
+      --line: #e2e4ef;
+      --accent: #4938c2;
+      --accent-light: #edeafd;
+      --surface: #fff;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5fb; color: var(--ink); font: 1rem/1.55 Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    h1, h2, h3, p, dl { margin: 0; }
+    h1 { font-size: clamp(1.85rem, 4vw, 2.65rem); font-weight: 800; line-height: 1.18; letter-spacing: -.065em; }
+    h2, h3 { font-size: 1.16rem; line-height: 1.3; letter-spacing: -.04em; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar-inner, main { width: min(1320px, calc(100% - 56px)); margin-inline: auto; }
+    .topbar-inner, .brand, .top-actions, .page-heading, .heading, .distribution-actions, .toolbar, .job, .candidate {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .topbar-inner, .page-heading, .heading, .job, .candidate { justify-content: space-between; }
+    .topbar-inner { min-height: 66px; }
+    .brand { gap: 10px; font-weight: 700; letter-spacing: -.045em; }
+    .mark { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--accent); }
+    .mark::before { content: ""; width: 12px; height: 11px; border-block: 2px solid white; background: linear-gradient(white, white) left center / 8px 2px no-repeat; }
+    .top-actions { gap: 12px; }
+    .autosave { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 100px; color: #1c5949; background: #e6f5ed; font-size: .875rem; font-weight: 700; white-space: nowrap; }
+    .autosave::before { content: ""; width: 7px; height: 7px; flex-shrink: 0; background: currentColor; border-radius: 50%; }
+    .autosave[data-error="true"], #storage-detail[data-error="true"] { color: #a22532; background: #fce9e9; }
+    .menu { position: relative; }
+    .menu summary { display: flex; align-items: center; gap: 10px; list-style: none; }
+    .menu summary::-webkit-details-marker { display: none; }
+    .menu summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+    .menu-panel { position: absolute; z-index: 3; right: 0; top: calc(100% + 8px); width: 156px; padding: 5px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 15px 30px #23213e20; background: white; }
+    .menu-panel button { display: block; width: 100%; border: 0; text-align: left; }
+    .menu-panel button:last-child { margin-top: 4px; border-top: 1px solid var(--line); color: #a22532; }
+    main { margin-block: 31px 52px; }
+    .page-heading { align-items: end; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 16px; }
+    #storage-detail { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
+    #storage-detail[data-error="true"] { padding: 5px 9px; border-radius: 7px; }
+    .distribution {
+      position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px 24px; align-items: center; padding: 22px 24px; border-radius: 17px;
+      background: radial-gradient(ellipse at 100% 120%, #5049a3 0, transparent 70%), #24214f; color: white;
+    }
+    .distribution::after { content: ""; position: absolute; z-index: -1; width: 240px; aspect-ratio: 1; right: 30px; top: -166px; border: 1px solid #d8d3ff38; border-radius: 50%; box-shadow: 0 0 0 22px #d8d3ff16, 0 0 0 44px #d8d3ff0e; }
+    .distribution h2 { font-size: 1.29rem; }
+    .distribution-intro p { margin-top: 5px; color: #e0def8; font-size: .9rem; }
+    .distribution-actions { justify-content: end; flex-wrap: wrap; gap: 8px; }
+    .distribution-summary { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding-top: 10px; border-top: 1px solid #ddd8ff37; }
+    #settings-status { font-size: .875rem; color: #f1efff; overflow-wrap: anywhere; }
+    #settings-status[data-error="true"] { color: #ffd1d8; }
+    .catalog-counts, .catalog-counts div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+    .catalog-counts div { padding: 2px 8px; border: 1px solid #ddd8ff50; border-radius: 7px; background: #ffffff13; color: #f1efff; font-size: .875rem; }
+    .catalog-counts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    button, summary, input { font-family: inherit; }
+    button, .menu summary { cursor: pointer; min-height: 38px; padding: 7px 12px; border: 1px solid #d8d9e9; border-radius: 9px; background: white; color: var(--ink); font-size: .875rem; font-weight: 700; }
+    button:hover, .menu summary:hover { background: #f3f1fc; }
+    button:disabled { cursor: default; opacity: .55; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    button.primary:hover { background: #392aa5; }
+    .distribution button { min-height: 41px; }
+    .distribution button.upload { color: white; background: #ffffff12; border-color: #edeaff61; }
+    .distribution button.upload:hover { background: #ffffff27; }
+    .distribution button.download { color: #312680; border-color: transparent; }
+    .distribution button.download:hover { background: #e9e3ff; }
+    :focus-visible { outline: 3px solid #7060e0; outline-offset: 2px; }
+    .distribution :focus-visible { outline-color: #e9e3ff; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+    .stat, .board, .table-card { min-width: 0; border: 1px solid var(--line); background: white; box-shadow: 0 10px 30px #24214f07; }
+    .stat { border-radius: 14px; padding: 11px 16px; }
+    .stat dt { color: var(--muted); font-size: .875rem; font-weight: 700; }
+    .stat dd { margin: 2px 0 0; font-size: 1.77rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .stat:nth-child(2) dd { color: #1c5949; }
+    .stat:nth-child(3) dd { color: var(--accent); }
+    .board, .table-card { border-radius: 16px; margin-bottom: 16px; }
+    .board-header { padding: 15px 18px 12px; border-bottom: 1px solid var(--line); }
+    .board-header .heading { flex-wrap: wrap; }
+    .toolbar { flex-wrap: wrap; gap: 8px; }
+    #message { color: var(--muted); margin-top: 6px; font-size: .875rem; }
+    #message[data-error="true"], #import-errors { color: #a22532; }
+    #import-errors { padding-left: 24px; margin: 4px 0 0; font-size: .875rem; overflow-wrap: anywhere; }
+    .workspace { display: grid; grid-template-columns: minmax(260px, .78fr) minmax(0, 1.22fr); }
+    .jobs-pane, .candidates-pane { min-width: 0; padding: 15px 18px; }
+    .jobs-pane { border-right: 1px solid var(--line); }
+    .jobs-pane h3 { margin-bottom: 10px; }
+    input[type=search] { width: 100%; padding: 8px 11px; margin: 0 0 5px; border: 1px solid #cbd0e3; border-radius: 9px; background: #fcfcff; color: var(--ink); font-size: .9rem; }
+    input[type=search]::placeholder { color: var(--muted); }
+    .jobs { max-height: 284px; overflow: auto; scrollbar-gutter: stable; padding: 3px; }
+    .job-group { color: var(--muted); font-size: .875rem; font-weight: 700; padding: 8px 8px 2px; }
+    .job { width: 100%; min-height: 37px; text-align: left; border: 1px solid transparent; background: transparent; }
+    .job[aria-pressed=true] { border-color: #d7d0f9; background: var(--accent-light); color: #3c2d9b; }
+    .job span { overflow-wrap: anywhere; }
+    .job small { flex-shrink: 0; color: var(--muted); font-size: .875rem; font-weight: 400; }
+    .job .placement { color: #1c5949; font-weight: 700; }
+    #selected-job { margin-top: 4px; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+    #unassign { flex-shrink: 0; }
+    #candidate-list { max-height: 282px; overflow: auto; margin-top: 12px; padding: 3px; }
+    .candidate { flex-wrap: wrap; padding: 11px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 7px; }
+    .candidate-profile { display: grid; flex: 1 1 12rem; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+    .candidate-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; margin-left: auto; }
+    .candidate small { color: var(--muted); font-size: .875rem; }
+    .candidate button { flex-shrink: 0; }
+    .empty-state { display: grid; place-items: center; gap: 9px; min-height: 130px; padding: 14px; border: 1px dashed #dcdced; border-radius: 11px; background: #faf9fe; color: var(--muted); text-align: center; font-size: .9rem; }
+    .empty-state p::before { content: ""; display: block; width: 19px; height: 14px; margin: 0 auto 9px; border: 2px solid #7b70c3; border-radius: 4px; background: linear-gradient(#7b70c3, #7b70c3) center / 9px 2px no-repeat; }
+    .table-card h2 { padding: 15px 18px; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { text-align: left; padding: 9px 12px; font-size: .875rem; }
+    th:first-child, td:first-child { padding-left: 18px; }
+    th { background: #f2f1fa; font-weight: 700; color: var(--muted); }
+    td { border-top: 1px solid var(--line); }
+    td:first-child:not(.empty) { font-weight: 700; }
+    td button { min-height: 30px; padding: 4px 8px; }
+    .choice-list { min-width: 13rem; margin: 0; padding-left: 1.4em; white-space: normal; overflow-wrap: anywhere; }
+    .choice-list li::marker { color: var(--accent); font-weight: 700; }
+    .assignment-waiting { color: #81511a; font-weight: 700; }
+    .assignment-waiting + small { display: block; margin-top: 2px; color: var(--muted); font-size: .875rem; }
+    .empty { text-align: center; color: var(--muted); padding: 18px 10px; }
+    #application-detail {
+      width: min(720px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: 0; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink);
+      box-shadow: 0 24px 70px #17182e38;
+    }
+    #application-detail[open] { display: flex; flex-direction: column; }
+    #application-detail::backdrop { background: #17182e80; }
+    .detail-header { flex-shrink: 0; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+    .detail-header h2 { min-width: 0; font-size: 1.35rem; overflow-wrap: anywhere; }
+    .detail-header form { flex-shrink: 0; }
+    .detail-body { min-height: 0; padding: 20px 22px 24px; overflow: auto; overscroll-behavior: contain; }
+    .detail-profile {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px 2px;
+      border: 1px solid var(--line); border-radius: 12px; background: #f8f7fe;
+    }
+    .detail-profile div { min-width: 0; padding-inline: 12px; }
+    .detail-profile div + div { border-inline-start: 1px solid var(--line); }
+    .detail-profile dt { color: var(--muted); font-size: .875rem; }
+    .detail-profile dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+    .detail-section { margin-top: 20px; }
+    .detail-section h3 { margin-bottom: 9px; font-size: 1.05rem; }
+    .detail-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 10px; }
+    .detail-group, .detail-history, .detail-notes { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
+    .detail-group { overflow: hidden; }
+    .detail-group h4 { margin: 0; padding: 8px 12px; background: #f4f2fc; color: #3c2d9b; font-size: .9rem; }
+    .detail-group ol { margin: 0; padding: 0; list-style: none; }
+    .detail-choice, .detail-history > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 9px 12px; }
+    .detail-choice + .detail-choice, .detail-history > div + div { border-top: 1px solid var(--line); }
+    .detail-rank {
+      align-self: start; min-width: 3rem; padding: 2px 6px; border-radius: 6px; background: var(--accent-light);
+      color: #3c2d9b; font-size: .8rem; font-weight: 700; text-align: center; white-space: nowrap;
+    }
+    .detail-choice strong, .detail-choice small { display: block; overflow-wrap: anywhere; }
+    .detail-choice strong { font-size: .9375rem; }
+    .detail-choice small { color: var(--muted); font-size: .8rem; }
+    .detail-history dt { font-weight: 700; white-space: nowrap; }
+    .detail-history dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .detail-notes { padding: 11px 12px; background: #f8f7fe; overflow-wrap: anywhere; white-space: pre-wrap; }
+    @media (max-width: 910px) {
+      .distribution { grid-template-columns: minmax(0, 1fr); }
+      .distribution-actions { justify-content: start; }
+    }
+    @media (max-width: 750px) {
+      .topbar-inner, main { width: calc(100% - 28px); }
+      .topbar-inner { min-height: 58px; }
+      main { margin-block: 24px 36px; }
+      .workspace { grid-template-columns: 1fr; }
+      .jobs-pane { border-right: 0; border-bottom: 1px solid var(--line); }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 460px) {
+      .topbar-inner { align-items: start; flex-wrap: wrap; gap: 8px; padding-block: 12px; }
+      .top-actions { margin-left: auto; flex-wrap: wrap; justify-content: end; gap: 7px; }
+      .distribution { padding: 16px; }
+      .distribution-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+      .distribution-actions button { text-align: left; }
+      .stat { padding: 10px 12px; }
+      .detail-header, .detail-body { padding-inline: 14px; }
+      .detail-profile div { padding-inline: 8px; }
+    }
+    #result-report { display: none; }
+    @page { size: A4; margin: 13mm; }
+    @media print {
+      body { background: white; color: #1e2034; font-size: 10.5pt; line-height: 1.4; }
+      body > header, body > main { display: none; }
+      #result-report { display: block; }
+      #result-report h1 { font-size: 21pt; color: #24214f; }
+      #result-report h2 { font-size: 13pt; margin: 5mm 0 2mm; break-after: avoid; }
+      #result-report .result-summary { margin: 2mm 0 4mm; color: #3e4257; }
+      #result-report table { table-layout: fixed; white-space: normal; }
+      #result-report thead { display: table-header-group; }
+      #result-report tr { break-inside: avoid; }
+      #result-report th, #result-report td {
+        padding: .7mm 1.7mm; border: 0; border-bottom: 1px solid #d5d8e3; overflow-wrap: anywhere; font-size: 10pt;
+      }
+      #result-report th { border-block: 1px solid #858ba3; background: none; color: #24214f; }
+      #result-report table[data-columns="6"] th:nth-child(1) { width: 16%; }
+      #result-report table[data-columns="6"] th:nth-child(2) { width: 17%; }
+      #result-report table[data-columns="6"] th:nth-child(3) { width: 30%; }
+      #result-report table[data-columns="6"] th:nth-child(4) { width: 13%; }
+      #result-report table[data-columns="6"] th:nth-child(5) { width: 13%; }
+      #result-report table[data-columns="6"] th:nth-child(6) { width: 11%; }
+      #result-report table[data-columns="2"] { width: 60%; min-width: 65mm; }
+      #result-report td:first-child { font-weight: 400; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>학교 업무분장</div>
+      <div class="top-actions">
+        <span class="autosave" id="autosave" role="status" aria-describedby="storage-detail">자동 저장 확인 중</span>
+        <details class="menu" id="data-menu">
+          <summary>데이터 관리</summary>
+          <div class="menu-panel">
+            <button type="button" id="download-backup">백업 저장</button>
+            <button type="button" id="open-backup">백업 열기</button>
+            <button type="button" id="new-work">새 작업 시작</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <main>
+    <header class="page-heading">
+      <h1>업무분장 취합·배정</h1>
+      <p id="storage-detail">같은 브라우저에서 이 파일을 다시 열면 이어서 작업할 수 있습니다.</p>
+    </header>
+
+    <section class="distribution" aria-labelledby="distribution-title">
+      <div class="distribution-intro">
+        <h2 id="distribution-title">신청용 HTML 배포</h2>
+        <p>학교의 업무분장.txt를 불러온 뒤, 생성한 HTML을 교직원에게 보내세요.</p>
+      </div>
+      <div class="distribution-actions">
+        <button type="button" class="upload" id="open-catalog">업무분장.txt 불러오기</button>
+        <button type="button" class="download" id="download-application">신청용 HTML 다운로드</button>
+      </div>
+      <div class="distribution-summary">
+        <p id="settings-status" role="status"></p>
+        <dl class="catalog-counts" aria-label="구분별 직무 수">
+          <div><dt>부장</dt><dd id="head-job-count"></dd></div>
+          <div><dt>업무 또는 담임</dt><dd id="other-job-count"></dd></div>
+        </dl>
+      </div>
+      <input type="file" id="catalog-file" accept=".txt,text/plain" hidden>
+    </section>
+
+    <dl class="stats" aria-label="배정 현황">
+      <div class="stat"><dt>전체 신청자</dt><dd id="application-count">0</dd></div>
+      <div class="stat"><dt>배정 완료</dt><dd id="assigned-count">0</dd></div>
+      <div class="stat"><dt>미배정</dt><dd id="unassigned-count">0</dd></div>
+      <div class="stat"><dt>빈 직무</dt><dd id="vacancy-count">0</dd></div>
+    </dl>
+
+    <section class="board" aria-labelledby="board-title">
+      <div class="board-header">
+        <div class="heading">
+          <h2 id="board-title">배정 작업</h2>
+          <div class="toolbar">
+            <button type="button" class="primary" id="import-applications">신청서 가져오기</button>
+            <button type="button" id="auto-assign">자동 배정</button>
+            <button type="button" id="export-excel">엑셀 저장</button>
+            <button type="button" id="export-pdf">PDF 출력</button>
+          </div>
+        </div>
+        <p id="message" role="status">자동 배정은 가장 높은 남은 희망부터 확인합니다. 경합 중인 신청자는 대기합니다.</p>
+        <ul id="import-errors" hidden></ul>
+        <input type="file" id="application-file" accept=".json,application/json" multiple hidden>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      </div>
+      <div class="workspace">
+        <section class="jobs-pane" aria-labelledby="jobs-title">
+          <h3 id="jobs-title">직무 목록</h3>
+          <input id="job-search" type="search" aria-label="부서 또는 직무 검색" placeholder="부서 또는 직무 검색">
+          <div class="jobs" id="job-list"></div>
+        </section>
+        <section class="candidates-pane" aria-labelledby="candidates-title">
+          <div class="heading">
+            <div><h3 id="candidates-title">직무별 지원자</h3><p id="selected-job"></p></div>
+            <button type="button" id="unassign" disabled>배정 해제</button>
+          </div>
+          <div id="candidate-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="table-card" aria-labelledby="applications-title">
+      <h2 id="applications-title">신청자 목록</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">이름</th><th scope="col">성별</th><th scope="col">나이</th><th scope="col">담당 과목</th><th scope="col">희망 직무 · 전체 순서</th><th scope="col">배정 직무</th><th scope="col">신청서</th></tr>
+          </thead>
+          <tbody id="application-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <dialog id="application-detail" aria-labelledby="detail-title">
+      <div class="heading detail-header">
+        <h2 id="detail-title">신청서 상세</h2>
+        <form method="dialog"><button autofocus>닫기</button></form>
+      </div>
+      <div class="detail-body" id="detail-body" role="region" aria-label="신청서 내용" tabindex="0">
+        <dl class="detail-profile" aria-label="기본 정보">
+          <div><dt>성별</dt><dd id="detail-gender"></dd></div>
+          <div><dt>나이</dt><dd id="detail-age"></dd></div>
+          <div><dt>담당 과목</dt><dd id="detail-subject"></dd></div>
+        </dl>
+        <section class="detail-section" aria-labelledby="detail-choices-title">
+          <h3 id="detail-choices-title">희망 직무</h3>
+          <div class="detail-choices" id="detail-choices"></div>
+        </section>
+        <section class="detail-section" id="detail-history-section" aria-labelledby="detail-history-title" hidden>
+          <h3 id="detail-history-title">최근 3년 업무분장</h3>
+          <dl class="detail-history" id="detail-history"></dl>
+        </section>
+        <section class="detail-section" id="detail-notes-section" aria-labelledby="detail-notes-title" hidden>
+          <h3 id="detail-notes-title">비고</h3>
+          <p class="detail-notes" id="detail-notes"></p>
+        </section>
+      </div>
+    </dialog>
+  </main>
+  <section id="result-report" aria-label="업무분장 배정 결과"></section>
+  <textarea id="applicant-template" hidden>
+&lt;!doctype html>
+&lt;html lang="ko">
+&lt;head>
+  &lt;meta charset="utf-8">
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1">
+  &lt;title>업무분장 신청&lt;/title>
+  &lt;style>
+    :root {
+      --ink: #17182e;
+      --muted: #555a72;
+      --line: #e2e4ef;
+      --accent: #4938c2;
+      --accent-light: #edeafd;
+      --surface: #fff;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5fb; color: var(--ink); font: 1rem/1.55 Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+    h1, h2, p, dl, dd { margin: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar-inner, main { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.045em; }
+    .mark { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--accent); }
+    .mark::before { content: ""; width: 12px; height: 11px; border-block: 2px solid white; background: linear-gradient(white, white) left center / 8px 2px no-repeat; }
+    .year { color: var(--muted); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+    main { margin-block: 36px 56px; }
+    .hero {
+      position: relative; overflow: hidden; isolation: isolate; border-radius: 22px;
+      background: radial-gradient(ellipse at 100% 120%, #5049a3 0, transparent 65%), #24214f;
+      color: white; padding: 34px 36px; margin-bottom: 20px;
+    }
+    .hero::after { content: ""; position: absolute; z-index: -1; width: 270px; aspect-ratio: 1; right: 24px; top: -135px; border: 1px solid #d8d3ff38; border-radius: 50%; box-shadow: 0 0 0 28px #d8d3ff16, 0 0 0 56px #d8d3ff0e; }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); font-weight: 800; line-height: 1.2; letter-spacing: -.065em; }
+    .hero p { margin-top: 10px; color: #e0def8; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 285px; align-items: start; gap: 20px; }
+    .card, .guide { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 30px #24214f07; }
+    .card { padding: 25px 28px; }
+    .card + .card { margin-top: 14px; }
+    .section-head { margin-bottom: 17px; }
+    h2 { font-size: 1.17rem; line-height: 1.35; letter-spacing: -.04em; }
+    .section-head p, .guide p { margin-top: 5px; color: var(--muted); font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    label { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: .9rem; font-weight: 700; }
+    input, select, textarea, button { font: inherit; }
+    input, select, form textarea {
+      width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid #cbd0e3;
+      border-radius: 10px; background: #fcfcff; color: var(--ink); font-size: 1rem; font-weight: 400;
+    }
+    input::placeholder, textarea::placeholder { color: #60677e; }
+    input:focus, select:focus, textarea:focus { background-color: white; border-color: var(--accent); }
+    :focus-visible { outline: 3px solid #7060e0; outline-offset: 2px; }
+    .preference-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+    .preference-group { min-width: 0; margin: 0; padding: 10px 12px 13px; border: 1px solid var(--line); border-radius: 12px; }
+    .preference-group legend { padding-inline: 5px; font-size: .95rem; font-weight: 700; }
+    .preference-group p { color: var(--muted); font-size: .875rem; }
+    .preferences { display: grid; gap: 10px; }
+    .preferences[hidden] { display: none; }
+    .preference { grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; }
+    .rank { display: grid; place-items: center; min-height: 34px; border-radius: 8px; background: var(--accent-light); color: #4334a5; }
+    .select-wrap { position: relative; min-width: 0; }
+    select { appearance: none; padding-right: 34px; text-overflow: ellipsis; }
+    select:disabled { color: var(--muted); opacity: .65; }
+    .select-wrap::after { content: ""; position: absolute; top: calc(50% - 5px); right: 15px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+    .notes { display: grid; gap: 6px; margin-top: 16px; }
+    .notes span { color: var(--muted); font-weight: 400; }
+    .notes p { color: var(--muted); font-size: .875rem; }
+    textarea { resize: vertical; }
+    .guide { position: sticky; top: 20px; padding: 22px; }
+    .guide-symbol { display: block; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 10px; background: var(--accent-light); position: relative; }
+    .guide-symbol::before { content: ""; position: absolute; inset: 8px 10px; border: 2px solid var(--accent); border-radius: 3px; }
+    .guide-symbol::after { content: ""; position: absolute; width: 6px; height: 2px; left: 14px; top: 15px; background: var(--accent); box-shadow: 0 4px var(--accent); }
+    .guide dl { display: grid; gap: 3px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .guide dt { color: var(--muted); font-size: .875rem; }
+    .guide dd { color: #4334a5; font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+    button { cursor: pointer; min-height: 46px; padding: 9px 18px; border: 1px solid transparent; border-radius: 11px; background: var(--accent); color: white; font-weight: 700; }
+    button:hover { background: #392aa5; }
+    #status { color: #225d4b; font-size: .9rem; }
+    #status[data-error="true"] { color: #a22532; }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .guide { position: static; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 15px; }
+      .guide-symbol { display: none; }
+      .guide dl { margin: 0; padding: 0; border: 0; text-align: end; }
+    }
+    @media (max-width: 520px) {
+      .topbar-inner, main { width: calc(100% - 28px); }
+      .topbar-inner { min-height: 57px; }
+      main { margin-block: 20px 36px; }
+      .hero, .card { padding: 20px 16px; }
+      .hero { border-radius: 18px; margin-bottom: 14px; }
+      .hero::after { right: -110px; }
+      .layout, .grid { gap: 12px; }
+      .three { grid-template-columns: minmax(0, 1fr); }
+      .guide { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .guide dl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+      .actions button { width: 100%; }
+    }
+  &lt;/style>
+&lt;/head>
+&lt;body>
+  &lt;header class="topbar">
+    &lt;div class="topbar-inner">
+      &lt;div class="brand">&lt;span class="mark" aria-hidden="true">&lt;/span>학교 업무분장&lt;/div>
+      &lt;span class="year" id="form-year">&lt;/span>
+    &lt;/div>
+  &lt;/header>
+  &lt;main>
+    &lt;header class="hero">
+      &lt;h1>업무분장 신청&lt;/h1>
+      &lt;p>최근 업무 이력과 희망 직무를 입력해 주세요.&lt;/p>
+    &lt;/header>
+    &lt;div class="layout">
+      &lt;form id="application">
+        &lt;section class="card" aria-labelledby="profile-title">
+          &lt;div class="section-head">&lt;h2 id="profile-title">신청자 정보&lt;/h2>&lt;/div>
+          &lt;div class="grid">
+            &lt;label>이름 &lt;input name="name" autocomplete="name" required>&lt;/label>
+            &lt;label>성별 &lt;input name="gender" required>&lt;/label>
+            &lt;label>나이 &lt;input name="age" type="number" inputmode="numeric" min="1" max="120" required>&lt;/label>
+            &lt;label>담당 과목 &lt;input name="subject" required>&lt;/label>
+          &lt;/div>
+        &lt;/section>
+        &lt;section class="card" aria-labelledby="history-title">
+          &lt;div class="section-head">
+            &lt;h2 id="history-title">최근 3년 업무분장&lt;/h2>
+            &lt;p>맡은 업무가 없었던 연도에는 ‘없음’을 입력해 주세요.&lt;/p>
+          &lt;/div>
+          &lt;div class="grid three" id="history">&lt;/div>
+        &lt;/section>
+        &lt;section class="card" aria-labelledby="choices-title">
+          &lt;div class="section-head">
+            &lt;h2 id="choices-title">희망 직무&lt;/h2>
+            &lt;p>한 구분만 신청해도 됩니다. 각 구분에서 1순위부터 최대 3개를 선택하세요. 둘 다 선택하면 부장 희망을 먼저 반영합니다.&lt;/p>
+          &lt;/div>
+          &lt;div class="preference-groups">
+            &lt;fieldset class="preference-group" id="head-choices">
+              &lt;legend>부장&lt;/legend>
+              &lt;div class="preferences">
+                &lt;label class="preference">&lt;span class="rank">1순위&lt;/span>&lt;span class="select-wrap">&lt;select name="head-choice">&lt;/select>&lt;/span>&lt;/label>
+                &lt;label class="preference">&lt;span class="rank">2순위&lt;/span>&lt;span class="select-wrap">&lt;select name="head-choice">&lt;/select>&lt;/span>&lt;/label>
+                &lt;label class="preference">&lt;span class="rank">3순위&lt;/span>&lt;span class="select-wrap">&lt;select name="head-choice">&lt;/select>&lt;/span>&lt;/label>
+              &lt;/div>
+              &lt;p hidden>선택 가능한 부장 직무가 없습니다.&lt;/p>
+            &lt;/fieldset>
+            &lt;fieldset class="preference-group" id="other-choices">
+              &lt;legend>업무 또는 담임&lt;/legend>
+              &lt;div class="preferences">
+                &lt;label class="preference">&lt;span class="rank">1순위&lt;/span>&lt;span class="select-wrap">&lt;select name="other-choice">&lt;/select>&lt;/span>&lt;/label>
+                &lt;label class="preference">&lt;span class="rank">2순위&lt;/span>&lt;span class="select-wrap">&lt;select name="other-choice">&lt;/select>&lt;/span>&lt;/label>
+                &lt;label class="preference">&lt;span class="rank">3순위&lt;/span>&lt;span class="select-wrap">&lt;select name="other-choice">&lt;/select>&lt;/span>&lt;/label>
+              &lt;/div>
+              &lt;p hidden>선택 가능한 업무 또는 담임 직무가 없습니다.&lt;/p>
+            &lt;/fieldset>
+          &lt;/div>
+          &lt;div class="notes">
+            &lt;label for="notes">&lt;span>&lt;strong>비고&lt;/strong> (선택)&lt;/span>&lt;/label>
+            &lt;p id="notes-hint">직무 신청과 관련한 개인 사유가 있다면 작성해 주세요.&lt;/p>
+            &lt;textarea id="notes" name="notes" rows="3" aria-describedby="notes-hint">&lt;/textarea>
+          &lt;/div>
+        &lt;/section>
+        &lt;div class="actions">
+          &lt;button type="submit">신청서 저장&lt;/button>
+          &lt;p id="status" role="status">&lt;/p>
+        &lt;/div>
+      &lt;/form>
+      &lt;aside class="guide" aria-labelledby="guide-title">
+        &lt;div>
+          &lt;span class="guide-symbol" aria-hidden="true">&lt;/span>
+          &lt;h2 id="guide-title">신청서 제출&lt;/h2>
+          &lt;p>신청서를 저장한 뒤 JSON 파일을 취합 담당자에게 보내 주세요.&lt;/p>
+        &lt;/div>
+        &lt;dl>&lt;dt>선택 가능한 직무&lt;/dt>&lt;dd id="catalog-summary">&lt;/dd>&lt;/dl>
+      &lt;/aside>
+    &lt;/div>
+  &lt;/main>
+  &lt;textarea id="default-catalog" hidden>
+[교무기획부]
+- 부장
+- 기획1
+- 기획2
+- 학적
+- 학생부(Neis)/장학/수상
+- 교무행정
+
+[교육과정부]
+- 부장
+- 기획1
+- 기획2
+- 일과
+
+[교육연구부]
+- 부장
+- 기획
+- 축제/동아리
+- 사서/문예
+
+[교육평가부]
+- 부장
+- 기획
+- 기초학력
+
+[인성안전부]
+- 부장
+- 기획1
+- 체육/스포츠클럽
+- 학교폭력
+- 안전/자치
+- 상담
+- 배움터지킴이
+
+[진로상담부]
+- 부장
+- 기획
+- 특수1
+- 특수2
+- 특수보조
+
+[과학정보부]
+- 부장
+- 기획
+- 정보화/방송
+
+[환경보건부]
+- 부장
+- 기획
+- 보건
+- 영양
+
+[1학년부]
+- 부장
+- 기획
+- 체험학습
+- 출결
+- 교복,장학
+- 생활지도(남)
+- 생활지도(여)
+- 평가
+- 방과후
+- 학생부
+
+[2학년부]
+- 부장
+- 기획
+- 현장체험 학습
+- 출결/위탁
+- 진학지도
+- 방과후
+- 장학 /특근매식
+- 멘토멘티 /야간자습
+- 학생부
+- 생활지도
+
+[3학년부]
+- 부장
+- 기획1
+- 기획2
+- 방과후/면접
+- 졸업
+- 학생부/봉사
+- 생활지도
+- 학력향상
+- 출결/장학
+- 진학
+  &lt;/textarea>
+  &lt;script>
+    "use strict";
+
+    function parseCatalog(source) {
+      const catalog = new Map();
+      const seen = new Set();
+      let department = "";
+      for (const line of source.split(/\r?\n/)) {
+        const heading = line.match(/^\s*\[(.+)\]\s*$/);
+        const job = line.match(/^\s*-\s+(.+?)\s*$/);
+        if (heading) department = heading[1].trim();
+        if (!job) continue;
+        const title = job[1].trim();
+        if (!department || !title) throw new Error("부서명과 직무명을 확인해 주세요.");
+        const id = department + " | " + title;
+        const key = id.toLowerCase();
+        if (seen.has(key)) throw new Error("같은 부서에 중복된 직무가 있습니다. " + id);
+        seen.add(key);
+        catalog.set(id, { department, title, isHead: /부장(?:\s*\([^()]*\))?$/.test(title) });
+      }
+      if (!catalog.size) throw new Error("직무가 한 개 이상 있어야 합니다.");
+      return catalog;
+    }
+
+    const form = document.getElementById("application");
+    const status = document.getElementById("status");
+    const year = new Date().getFullYear();
+    const years = [year, year - 1, year - 2];
+    let savedApplication;
+    document.getElementById("form-year").textContent = year + "년";
+
+    for (const entry of years) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      label.textContent = entry + "년";
+      input.name = "history-" + entry;
+      input.required = true;
+      label.append(input);
+      document.getElementById("history").append(label);
+    }
+
+    function showChoices(groupId, jobs) {
+      const fields = document.getElementById(groupId);
+      const departments = new Map();
+      for (const [id, { department, title }] of jobs) {
+        if (!departments.has(department)) {
+          const group = document.createElement("optgroup");
+          group.label = department;
+          departments.set(department, group);
+        }
+        departments.get(department).append(new Option(department + " · " + title, id));
+      }
+      let rank = 0;
+      for (const field of fields.querySelectorAll("select")) {
+        field.replaceChildren(new Option("선택 안 함", ""), ...Array.from(departments.values(), group => group.cloneNode(true)));
+        field.disabled = rank >= jobs.length;
+        rank++;
+      }
+      fields.querySelector(".preferences").hidden = jobs.length === 0;
+      fields.querySelector("p").hidden = jobs.length > 0;
+    }
+
+    function rankedChoices(values) {
+      const selected = values.filter(Boolean);
+      if (!values.slice(0, selected.length).every(Boolean)) {
+        throw new Error("각 구분에서 1순위부터 차례로 선택해 주세요.");
+      }
+      return selected;
+    }
+
+    function downloadJson(fileName, value) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    const catalog = [...parseCatalog(document.getElementById("default-catalog").value)];
+    const headJobs = catalog.filter(([, job]) => job.isHead);
+    const otherJobs = catalog.filter(([, job]) => !job.isHead);
+    showChoices("head-choices", headJobs);
+    showChoices("other-choices", otherJobs);
+    document.getElementById("catalog-summary").textContent = "부장 " + headJobs.length + "개 · 업무 또는 담임 " + otherJobs.length + "개";
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      try {
+        const fields = new FormData(form);
+        const text = key => fields.get(key).trim();
+        const heads = rankedChoices(fields.getAll("head-choice"));
+        const others = rankedChoices(fields.getAll("other-choice"));
+        const selection = [...heads, ...others];
+        const history = years.map(year => ({ year, duty: text("history-" + year) }));
+        const application = {
+          kind: "school-duty-application-v3",
+          name: text("name"),
+          choices: selection,
+          headChoiceCount: heads.length,
+          gender: text("gender"),
+          age: Number(fields.get("age")),
+          subject: text("subject"),
+          history,
+          notes: text("notes"),
+        };
+        if (!application.name || !application.gender || !application.subject || history.some(entry => !entry.duty)) {
+          throw new Error("신청자 정보와 최근 3년 업무분장을 모두 입력해 주세요.");
+        }
+        if (!selection.length) throw new Error("희망 직무를 한 개 이상 선택해 주세요.");
+        if (new Set(selection).size !== selection.length) throw new Error("희망 순위에는 서로 다른 직무를 선택해 주세요.");
+        const content = JSON.stringify(application);
+        const id = savedApplication?.content === content ? savedApplication.id : crypto.randomUUID();
+        const safeName = application.name.replace(/[&lt;>:"/\\|?*\u0000-\u001f]/g, "_");
+        downloadJson("업무분장 신청서 - " + safeName + ".json", { id, ...application });
+        savedApplication = { content, id };
+        status.textContent = "다운로드한 JSON 파일을 취합 담당자에게 전달해 주세요.";
+        status.dataset.error = "false";
+      } catch (error) {
+        status.textContent = error.message;
+        status.dataset.error = "true";
+      }
+    });
+  &lt;/script>
+&lt;/body>
+&lt;/html>
+  </textarea>
+  <script type="text/plain" id="default-catalog">
+[교무기획부]
+- 부장
+- 기획1
+- 기획2
+- 학적
+- 학생부(Neis)/장학/수상
+- 교무행정
+
+[교육과정부]
+- 부장
+- 기획1
+- 기획2
+- 일과
+
+[교육연구부]
+- 부장
+- 기획
+- 축제/동아리
+- 사서/문예
+
+[교육평가부]
+- 부장
+- 기획
+- 기초학력
+
+[인성안전부]
+- 부장
+- 기획1
+- 체육/스포츠클럽
+- 학교폭력
+- 안전/자치
+- 상담
+- 배움터지킴이
+
+[진로상담부]
+- 부장
+- 기획
+- 특수1
+- 특수2
+- 특수보조
+
+[과학정보부]
+- 부장
+- 기획
+- 정보화/방송
+
+[환경보건부]
+- 부장
+- 기획
+- 보건
+- 영양
+
+[1학년부]
+- 부장
+- 기획
+- 체험학습
+- 출결
+- 교복,장학
+- 생활지도(남)
+- 생활지도(여)
+- 평가
+- 방과후
+- 학생부
+
+[2학년부]
+- 부장
+- 기획
+- 현장체험 학습
+- 출결/위탁
+- 진학지도
+- 방과후
+- 장학 /특근매식
+- 멘토멘티 /야간자습
+- 학생부
+- 생활지도
+
+[3학년부]
+- 부장
+- 기획1
+- 기획2
+- 방과후/면접
+- 졸업
+- 학생부/봉사
+- 생활지도
+- 학력향상
+- 출결/장학
+- 진학
+  </script>
+  <script>
+    "use strict";
+
+    function isHeadJob(title) {
+      return /부장(?:\s*\([^()]*\))?$/.test(title);
+    }
+
+    function parseCatalog(source) {
+      if (source.includes("\0")) throw new Error("업무분장.txt를 UTF-8로 저장해 주세요.");
+      const catalog = new Map();
+      let department = "";
+      for (const line of source.split(/\r?\n/)) {
+        const heading = line.match(/^\s*\[(.+)\]\s*$/);
+        const job = line.match(/^\s*-\s+(.+?)\s*$/);
+        if (heading) department = heading[1].trim();
+        if (!job) continue;
+        const title = job[1].trim();
+        if (!department || !title) throw new Error("부서명과 직무명을 확인해 주세요.");
+        const id = department + " | " + title;
+        const key = id.toLowerCase();
+        if (catalog.has(key)) throw new Error("같은 부서에 중복된 직무가 있습니다. " + id);
+        catalog.set(key, { id, department, title, label: department + " · " + title });
+      }
+      if (!catalog.size) throw new Error("직무가 한 개 이상 있어야 합니다.");
+      return catalog;
+    }
+
+    function createApplicantHtml(template, catalog) {
+      const catalogField = /(<textarea id="default-catalog" hidden>)[\s\S]*?(<\/textarea>)/;
+      if (!catalogField.test(template)) throw new Error("신청서 양식을 찾을 수 없습니다.");
+      const departments = new Map();
+      for (const { department, title } of catalog.values()) {
+        if (!departments.has(department)) departments.set(department, ["[" + department + "]"]);
+        departments.get(department).push("- " + title);
+      }
+      const source = Array.from(departments.values(), lines => lines.join("\n")).join("\n\n");
+      const text = source.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+      return template.replace(catalogField, (_, open, close) => open + "\n" + text + "\n  " + close);
+    }
+
+    function normalizeApplication(document) {
+      const text = value => typeof value === "string" && value.trim();
+      const { kind, id, name, choices, headChoiceCount, gender, age, subject, history, notes } = document ?? {};
+      const grouped = kind === "school-duty-application-v3";
+      if (!grouped && kind !== "school-duty-application-v1" && kind !== "school-duty-application-v2") {
+        throw new Error("업무분장 신청서 형식이 아닙니다.");
+      }
+      if (typeof id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ||
+          id === "00000000-0000-0000-0000-000000000000") {
+        throw new Error("신청서 식별자가 올바르지 않습니다.");
+      }
+      if (!text(name) || !Array.isArray(choices) || !choices.every(text) ||
+          (grouped ? choices.length < 1 || choices.length > 6 : choices.length !== 3)) {
+        throw new Error("신청자 이름과 희망 직무를 확인해 주세요.");
+      }
+      if (new Set(choices.map(choice => choice.toLowerCase())).size !== choices.length) {
+        throw new Error("희망 순위에는 서로 다른 직무를 선택해 주세요.");
+      }
+      const application = { kind, id: id.toLowerCase(), name: name.trim(), choices };
+      if (grouped) {
+        if (!Number.isInteger(headChoiceCount) || headChoiceCount < 0 || headChoiceCount > 3 ||
+            headChoiceCount > choices.length || choices.length - headChoiceCount > 3 ||
+            !choices.every((job, index) => isHeadJob(job.trimEnd()) === (index < headChoiceCount))) {
+          throw new Error("부장과 업무 또는 담임 희망 직무의 개수와 순서를 확인해 주세요.");
+        }
+        application.headChoiceCount = headChoiceCount;
+      }
+      if (kind === "school-duty-application-v1") return application;
+      if (!text(gender) || !text(subject) || !Number.isInteger(age) || age < 1 || age > 120) {
+        throw new Error("성별, 나이, 담당 과목을 확인해 주세요.");
+      }
+      if (!Array.isArray(history) || history.length !== 3 || !history.every(item =>
+        Number.isInteger(item?.year) && item.year >= 1 && item.year <= 9999 && text(item.duty))) {
+        throw new Error("최근 3년간의 업무분장을 확인해 주세요.");
+      }
+      const entries = history.map(({ year, duty }) => ({ year, duty: duty.trim() })).sort((a, b) => b.year - a.year);
+      if (entries[0].year - entries[1].year !== 1 || entries[1].year - entries[2].year !== 1) {
+        throw new Error("업무분장 이력에는 연속된 3개 연도를 입력해 주세요.");
+      }
+      if (notes != null && typeof notes !== "string") throw new Error("비고는 문자로 입력해 주세요.");
+      return { ...application, gender: gender.trim(), age, subject: subject.trim(), history: entries, notes: (notes ?? "").trim() };
+    }
+
+    function rankLabel(application, rank) {
+      const heads = application.headChoiceCount;
+      if (heads === undefined) return rank + "순위";
+      const choice = rank <= heads ? "부장 " + rank : "업무 또는 담임 " + (rank - heads);
+      return choice + "순위 · 전체 " + rank + "순위";
+    }
+
+    function addApplication(state, application) {
+      const existing = state.applications.get(application.id);
+      if (!existing) {
+        state.applications.set(application.id, application);
+        return true;
+      }
+      if (JSON.stringify(existing) !== JSON.stringify(application)) {
+        throw new Error("이미 등록된 신청서와 식별자가 같지만 내용이 다릅니다.");
+      }
+      return false;
+    }
+
+    function newState(catalogText) {
+      return { catalogText, catalog: parseCatalog(catalogText || defaultCatalog), applications: new Map(), assignments: new Map() };
+    }
+
+    function readSession(document, fallbackCatalog) {
+      if (document?.kind !== "school-duty-session-v1" || !Array.isArray(document.applications) ||
+          !Array.isArray(document.assignments) || ("catalog" in document && typeof document.catalog !== "string")) {
+        throw new Error("업무분장 배정 결과 파일 형식이 아닙니다.");
+      }
+      const state = newState(document.catalog ?? fallbackCatalog);
+      for (const item of document.applications) {
+        if (!addApplication(state, normalizeApplication(item))) throw new Error("결과 파일에 중복 신청서가 있습니다.");
+      }
+      const seenJobs = new Set();
+      const seenApplicants = new Set();
+      let removed = 0;
+      for (const entry of document.assignments) {
+        const job = typeof entry?.job === "string" && entry.job.toLowerCase();
+        const id = typeof entry?.application === "string" && entry.application.toLowerCase();
+        if (!job || !id || seenJobs.has(job) || seenApplicants.has(id) ||
+            !state.applications.get(id)?.choices.some(choice => choice.toLowerCase() === job)) {
+          throw new Error("결과 파일에 잘못된 배정 또는 중복 배정이 있습니다.");
+        }
+        seenJobs.add(job);
+        seenApplicants.add(id);
+        if (state.catalog.has(job)) state.assignments.set(job, id);
+        else removed++;
+      }
+      return { state, removed };
+    }
+
+    function sessionDocument(state) {
+      const assignments = Array.from(state.assignments, ([job, application]) => ({ job: state.catalog.get(job).id, application }));
+      return {
+        kind: "school-duty-session-v1",
+        catalog: state.catalogText,
+        applications: [...state.applications.values()],
+        assignments,
+      };
+    }
+
+    function getCandidates(state, applications = state.applications.values()) {
+      const candidates = new Map(Array.from(state.catalog.keys(), key => [key, []]));
+      for (const application of applications) {
+        application.choices.forEach((job, index) => candidates.get(job.toLowerCase())?.push({ application, rank: index + 1 }));
+      }
+      return candidates;
+    }
+
+    function jobsByApplicant(state) {
+      return new Map(Array.from(state.assignments, ([job, applicant]) => [applicant, job]));
+    }
+
+    function getResultReport(state) {
+      const jobs = jobsByApplicant(state);
+      const rows = Array.from(state.catalog, ([key, job]) => {
+        const applicant = state.applications.get(state.assignments.get(key));
+        return [job.department, isHeadJob(job.title) ? "부장" : "업무 또는 담임", job.title,
+          applicant?.name ?? "", applicant?.subject ?? "", applicant ? "배정 완료" : "빈 직무"];
+      });
+      const unassigned = [...state.applications.values()]
+        .filter(applicant => !jobs.has(applicant.id))
+        .map(applicant => [applicant.name, applicant.subject ?? ""]);
+      const summary = "전체 직무 " + rows.length + "개 · 배정 완료 " + jobs.size + "명 · 빈 직무 " +
+        (rows.length - jobs.size) + "개 · 미배정 신청자 " + unassigned.length + "명";
+      const tables = [{
+        name: "배정 결과",
+        headers: ["부서", "구분", "직무", "배정자", "담당 과목", "상태"],
+        widths: [21, 23, 41, 19, 20, 14],
+        rows,
+      }];
+      if (unassigned.length) {
+        tables.push({ name: "미배정 신청자", headers: ["이름", "담당 과목"], widths: [25, 24], rows: unassigned });
+      }
+      return { title: "업무분장 배정 결과", summary, tables };
+    }
+
+    function planAutoAssignments(state) {
+      const assigned = jobsByApplicant(state);
+      const unassigned = [...state.applications.values()].filter(application => !assigned.has(application.id));
+      const candidates = getCandidates(state, unassigned);
+      const ready = new Map();
+      const waiting = new Map();
+      for (const application of unassigned) {
+        for (const [index, choice] of application.choices.entries()) {
+          const job = choice.toLowerCase();
+          if (!candidates.has(job) || state.assignments.has(job)) continue;
+          if (candidates.get(job).length === 1) ready.set(job, application.id);
+          else waiting.set(application.id, { job, rank: index + 1 });
+          break;
+        }
+      }
+      return { ready, waiting };
+    }
+
+    function autoAssign(state) {
+      let count = 0;
+      let plan = planAutoAssignments(state);
+      while (plan.ready.size) {
+        for (const [job, applicant] of plan.ready) state.assignments.set(job, applicant);
+        count += plan.ready.size;
+        plan = planAutoAssignments(state);
+      }
+      return count;
+    }
+  </script>
+  <script>
+    "use strict";
+
+    const spreadsheetXml = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const officeRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const packageRelationships = "http://schemas.openxmlformats.org/package/2006/relationships";
+    const excelType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    function escapeSpreadsheetText(text) {
+      return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "")
+        .replace(/_x[0-9a-f]{4}_/gi, match => "_x005F_" + match.slice(1))
+        .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function worksheetXml(table, title, summary) {
+      const introduction = summary ? [[title], [summary], []] : [[title], []];
+      const headingRow = introduction.length + 1;
+      const rows = [...introduction, table.headers, ...table.rows];
+      const columnName = index => String.fromCharCode(65 + index);
+      const columns = table.widths.map((width, index) =>
+        `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
+      const sheetData = rows.map((values, index) => {
+        const row = index + 1;
+        const style = row === 1 ? 1 : row === headingRow ? 2 : row > headingRow ? 3 : 0;
+        const height = row === 1 ? ' ht="27" customHeight="1"' : row === headingRow ? ' ht="22" customHeight="1"' : "";
+        const cells = values.map((value, column) =>
+          `<c r="${columnName(column)}${row}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeSpreadsheetText(value)}</t></is></c>`).join("");
+        return `<row r="${row}"${height}>${cells}</row>`;
+      }).join("");
+      const firstDataCell = "A" + (headingRow + 1);
+      return `<worksheet xmlns="${spreadsheetXml}">
+        <sheetViews><sheetView workbookViewId="0" showGridLines="0">
+          <pane ySplit="${headingRow}" topLeftCell="${firstDataCell}" activePane="bottomLeft" state="frozen"/>
+          <selection pane="bottomLeft" activeCell="${firstDataCell}" sqref="${firstDataCell}"/>
+        </sheetView></sheetViews>
+        <sheetFormatPr defaultRowHeight="17"/><cols>${columns}</cols>
+        <sheetData>${sheetData}</sheetData>
+        <autoFilter ref="A${headingRow}:${columnName(table.headers.length - 1)}${rows.length}"/>
+      </worksheet>`;
+    }
+
+    function workbookBlob(report) {
+      const sheets = report.tables.map((table, index) => ({
+        table,
+        number: index + 1,
+        path: "worksheets/sheet" + (index + 1) + ".xml",
+      }));
+      const relationship = (id, type, target) => `<Relationship Id="${id}" Type="${officeRelationships}/${type}" Target="${target}"/>`;
+      const override = (name, type) => `<Override PartName="/xl/${name}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${type}+xml"/>`;
+      const styles = `<styleSheet xmlns="${spreadsheetXml}">
+        <fonts count="3">
+          <font><sz val="11"/><color rgb="FF1E2034"/><name val="맑은 고딕"/></font>
+          <font><b/><sz val="16"/><color rgb="FF24214F"/><name val="맑은 고딕"/></font>
+          <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font>
+        </fonts>
+        <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+          <fill><patternFill patternType="solid"><fgColor rgb="FF37316F"/><bgColor indexed="64"/></patternFill></fill></fills>
+        <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+        <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+        <cellXfs count="4">
+          <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
+          <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+          <xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+          <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+        </cellXfs>
+        <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+      </styleSheet>`;
+      const entries = [
+        ["[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          ${override("workbook.xml", "sheet.main")}${override("styles.xml", "styles")}
+          ${sheets.map(sheet => override(sheet.path, "worksheet")).join("")}
+        </Types>`],
+        ["_rels/.rels", `<Relationships xmlns="${packageRelationships}">${relationship("rId1", "officeDocument", "xl/workbook.xml")}</Relationships>`],
+        ["xl/workbook.xml", `<workbook xmlns="${spreadsheetXml}" xmlns:r="${officeRelationships}">
+          <bookViews><workbookView activeTab="0"/></bookViews>
+          <sheets>${sheets.map(({ table, number }) =>
+            `<sheet name="${escapeSpreadsheetText(table.name)}" sheetId="${number}" r:id="rId${number}"/>`).join("")}</sheets>
+        </workbook>`],
+        ["xl/_rels/workbook.xml.rels", `<Relationships xmlns="${packageRelationships}">
+          ${sheets.map(sheet => relationship("rId" + sheet.number, "worksheet", sheet.path)).join("")}
+          ${relationship("rIdStyles", "styles", "styles.xml")}
+        </Relationships>`],
+        ["xl/styles.xml", styles],
+        ...sheets.map(({ table, number, path }) => ["xl/" + path,
+          number === 1 ? worksheetXml(table, report.title, report.summary) : worksheetXml(table, table.name, "")]),
+      ];
+      return zipSpreadsheet(entries);
+    }
+
+    function crc32(bytes) {
+      let crc = 0xffffffff;
+      for (const byte of bytes) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function zipSpreadsheet(entries) {
+      const encoder = new TextEncoder();
+      const files = [];
+      const directory = [];
+      let offset = 0;
+      let directorySize = 0;
+      // The workbook has a fixed number of small UTF-8 XML parts, stored without compression.
+      for (const [path, xml] of entries) {
+        const name = encoder.encode(path);
+        const data = encoder.encode('<?xml version="1.0" encoding="UTF-8"?>\n' + xml);
+        const checksum = crc32(data);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(12, 0x21, true);
+        local.setUint32(14, checksum, true);
+        local.setUint32(18, data.length, true);
+        local.setUint32(22, data.length, true);
+        local.setUint16(26, name.length, true);
+        const central = new DataView(new ArrayBuffer(46));
+        central.setUint32(0, 0x02014b50, true);
+        central.setUint16(4, 20, true);
+        central.setUint16(6, 20, true);
+        central.setUint16(14, 0x21, true);
+        central.setUint32(16, checksum, true);
+        central.setUint32(20, data.length, true);
+        central.setUint32(24, data.length, true);
+        central.setUint16(28, name.length, true);
+        central.setUint32(42, offset, true);
+        files.push(local.buffer, name, data);
+        directory.push(central.buffer, name);
+        offset += local.byteLength + name.length + data.length;
+        directorySize += central.byteLength + name.length;
+      }
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, entries.length, true);
+      end.setUint16(10, entries.length, true);
+      end.setUint32(12, directorySize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...files, ...directory, end.buffer], { type: excelType });
+    }
+  </script>
+  <script>
+    "use strict";
+
+    const byId = id => document.getElementById(id);
+    const defaultCatalog = byId("default-catalog").textContent;
+    const applicantTemplate = byId("applicant-template").value.trim();
+    const adminTitle = document.title;
+    const storageKey = "school-duty-admin-v1:" + location.pathname;
+    const autosave = byId("autosave");
+    const storageDetail = byId("storage-detail");
+    let state = newState("");
+    let selectedJob = "";
+    let storedValue = null;
+    let unreadable = false;
+    let unsaved = false;
+
+    function showStorage(label, detail, error = false) {
+      autosave.textContent = label;
+      autosave.dataset.error = error;
+      storageDetail.textContent = detail;
+      storageDetail.dataset.error = error;
+    }
+
+    function showCatalogStatus(text = "", error = false) {
+      const status = byId("settings-status");
+      const jobs = [...state.catalog.values()];
+      const departments = new Set(jobs.map(job => job.department));
+      const heads = jobs.filter(job => isHeadJob(job.title)).length;
+      const label = state.catalogText ? "학교 직무 목록" : "기본 직무 목록";
+      status.textContent = label + " · " + departments.size + "개 부서 · " + state.catalog.size + "개 직무" + (text ? "  /  " + text : "");
+      status.dataset.error = error;
+      byId("head-job-count").textContent = heads + "개";
+      byId("other-job-count").textContent = (jobs.length - heads) + "개";
+    }
+
+    function showMessage(text, error = false, errors = []) {
+      const message = byId("message");
+      const list = byId("import-errors");
+      message.textContent = text;
+      message.dataset.error = error;
+      list.replaceChildren(...errors.map(text => element("li", text)));
+      list.hidden = errors.length === 0;
+    }
+
+    function restore() {
+      try {
+        storedValue = localStorage.getItem(storageKey);
+        unreadable = storedValue !== null;
+        if (storedValue !== null) {
+          const restored = readSession(JSON.parse(storedValue), "");
+          state = restored.state;
+          unreadable = false;
+          if (restored.removed) showMessage("목록에서 삭제된 직무의 배정 " + restored.removed + "건을 해제했습니다.");
+        } else {
+          const probe = storageKey + ":test";
+          localStorage.setItem(probe, "1");
+          localStorage.removeItem(probe);
+          state = newState("");
+        }
+        showStorage(storedValue === null ? "자동 저장 켜짐" : "자동 저장 복원 완료",
+          "같은 브라우저 프로필에서 이 파일을 다시 열면 작업을 이어갈 수 있습니다.");
+      } catch {
+        showStorage("자동 저장 확인 필요", unreadable
+          ? "기존 자동 저장을 읽을 수 없습니다. 백업을 열거나 새 작업을 시작하면 교체할 수 있습니다."
+          : "브라우저 저장소를 사용할 수 없습니다. 작업을 마치기 전에 백업을 저장하세요.", true);
+      }
+    }
+
+    function saveProgress(replaceUnreadable = false) {
+      unsaved = true;
+      try {
+        if (unreadable && !replaceUnreadable) {
+          throw new Error("기존 자동 저장을 읽을 수 없습니다. 현재 작업을 백업으로 저장하세요.");
+        }
+        if (localStorage.getItem(storageKey) !== storedValue) {
+          throw new Error("다른 창에서 저장한 작업이 있습니다. 현재 작업을 백업으로 저장한 뒤 다시 여세요.");
+        }
+        const value = JSON.stringify(sessionDocument(state));
+        localStorage.setItem(storageKey, value);
+        storedValue = value;
+        unreadable = false;
+        unsaved = false;
+        showStorage("자동 저장 완료", "같은 브라우저 프로필에서 이 파일을 다시 열면 작업을 이어갈 수 있습니다.");
+      } catch (error) {
+        const detail = error instanceof DOMException
+          ? "브라우저에 저장할 수 없습니다. 창을 닫기 전에 백업을 저장하세요."
+          : error.message;
+        showStorage("자동 저장 실패", detail, true);
+      }
+    }
+
+    function element(tag, text) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      return node;
+    }
+
+    function button(text, action, label) {
+      const node = element("button", text);
+      node.type = "button";
+      if (label) node.setAttribute("aria-label", label);
+      node.addEventListener("click", action);
+      return node;
+    }
+
+    function jobLabel(job) {
+      return state.catalog.get(job.toLowerCase())?.label ?? job + " (목록에 없음)";
+    }
+
+    function showJobs(candidates) {
+      const search = byId("job-search").value.trim().toLowerCase();
+      const list = byId("job-list");
+      const scroll = list.scrollTop;
+      let previousDepartment;
+      list.replaceChildren();
+      for (const [job, { label, department, title }] of state.catalog) {
+        if (!label.toLowerCase().includes(search)) continue;
+        if (department !== previousDepartment) {
+          const group = element("p", department);
+          group.className = "job-group";
+          list.append(group);
+          previousDepartment = department;
+        }
+        const row = button("", () => {
+          selectedJob = job;
+          list.querySelector("[aria-pressed=true]")?.setAttribute("aria-pressed", "false");
+          row.setAttribute("aria-pressed", "true");
+          showCandidates(candidates, jobsByApplicant(state));
+        });
+        row.className = "job";
+        row.setAttribute("aria-pressed", String(job === selectedJob));
+        const assigned = state.assignments.has(job);
+        const count = element("small", assigned ? "배정 완료" : "지원 " + candidates.get(job).length + "명");
+        if (assigned) count.className = "placement";
+        row.append(element("span", title), count);
+        list.append(row);
+      }
+      if (!list.childElementCount) {
+        const empty = element("p", "검색 결과가 없습니다.");
+        empty.className = "empty";
+        list.append(empty);
+      }
+      list.scrollTop = scroll;
+    }
+
+    function showCandidates(candidates, jobs) {
+      const { label } = state.catalog.get(selectedJob);
+      const assigned = state.applications.get(state.assignments.get(selectedJob));
+      byId("selected-job").textContent = label + (assigned ? " · 배정 " + assigned.name : " · 미배정");
+      byId("unassign").disabled = !assigned;
+      const list = byId("candidate-list");
+      list.replaceChildren();
+      for (const { application, rank } of candidates.get(selectedJob)) {
+        const job = jobs.get(application.id);
+        const row = element("div", "");
+        row.className = "candidate";
+        const profile = element("div", "");
+        profile.className = "candidate-profile";
+        const placement = job ? " · " + jobLabel(job) + " 배정" : " · 미배정";
+        profile.append(element("strong", application.name), element("small", rankLabel(application, rank) + placement));
+        const assign = button(job === selectedJob ? "배정 완료" : "배정", () => assignApplicant(application), application.name + " 배정");
+        assign.disabled = job === selectedJob;
+        const actions = element("div", "");
+        actions.className = "candidate-actions";
+        actions.append(detailsButton(application), assign);
+        row.append(profile, actions);
+        list.append(row);
+      }
+      if (!list.childElementCount) {
+        const empty = element("div", "");
+        empty.className = "empty-state";
+        empty.append(element("p", "이 직무를 신청한 사람이 없습니다."));
+        list.append(empty);
+      }
+    }
+
+    function showDetailChoices(application) {
+      const { choices, headChoiceCount: heads } = application;
+      const groups = heads === undefined
+        ? [{ title: "", jobs: choices, start: 0 }]
+        : [
+            { title: "부장", jobs: choices.slice(0, heads), start: 0 },
+            { title: "업무 또는 담임", jobs: choices.slice(heads), start: heads },
+          ];
+      const grouped = heads > 0 && heads < choices.length;
+      const sections = groups.filter(group => group.jobs.length).map(({ title, jobs, start }) => {
+        const section = element("div", "");
+        section.className = "detail-group";
+        if (title) section.append(element("h4", title));
+        const list = element("ol", "");
+        list.setAttribute("role", "list");
+        jobs.forEach((job, index) => {
+          const row = element("li", "");
+          row.className = "detail-choice";
+          const rank = element("span", (index + 1) + "순위");
+          rank.className = "detail-rank";
+          const label = element("div", "");
+          label.append(element("strong", jobLabel(job)));
+          if (grouped) label.append(element("small", "전체 " + (start + index + 1) + "순위"));
+          row.append(rank, label);
+          list.append(row);
+        });
+        section.append(list);
+        return section;
+      });
+      byId("detail-choices").replaceChildren(...sections);
+    }
+
+    function showDetails(application) {
+      byId("detail-title").textContent = application.name + " 신청서";
+      byId("detail-gender").textContent = application.gender ?? "—";
+      byId("detail-age").textContent = application.age == null ? "—" : application.age + "세";
+      byId("detail-subject").textContent = application.subject ?? "—";
+      showDetailChoices(application);
+
+      const history = application.history ?? [];
+      byId("detail-history").replaceChildren(...history.map(({ year, duty }) => {
+        const row = element("div", "");
+        row.append(element("dt", year + "년"), element("dd", duty));
+        return row;
+      }));
+      byId("detail-history-section").hidden = history.length === 0;
+      byId("detail-notes").textContent = application.notes ?? "";
+      byId("detail-notes-section").hidden = !application.notes;
+      byId("application-detail").showModal();
+      byId("detail-body").scrollTop = 0;
+    }
+
+    function detailsButton(application) {
+      const details = button("상세 보기", () => showDetails(application), application.name + " 신청서 상세 보기");
+      details.setAttribute("aria-haspopup", "dialog");
+      return details;
+    }
+
+    function render() {
+      if (!state.catalog.has(selectedJob)) selectedJob = state.catalog.keys().next().value;
+      const candidates = getCandidates(state);
+      const jobs = jobsByApplicant(state);
+      const { waiting } = planAutoAssignments(state);
+      const count = state.applications.size;
+      const assigned = state.assignments.size;
+      byId("application-count").textContent = count;
+      byId("assigned-count").textContent = assigned;
+      byId("unassigned-count").textContent = count - assigned;
+      byId("vacancy-count").textContent = state.catalog.size - assigned;
+      byId("auto-assign").disabled = count === 0;
+      showCatalogStatus();
+      showJobs(candidates);
+      showCandidates(candidates, jobs);
+
+      const table = byId("application-list");
+      table.replaceChildren();
+      for (const application of state.applications.values()) {
+        const row = table.insertRow();
+        const job = jobs.get(application.id);
+        const values = [application.name, application.gender ?? "—", application.age ?? "—", application.subject ?? "—"];
+        for (const value of values) row.insertCell().textContent = value;
+        const preferences = element("ol", "");
+        preferences.className = "choice-list";
+        preferences.append(...application.choices.map(choice => element("li", jobLabel(choice))));
+        row.insertCell().append(preferences);
+        const placement = row.insertCell();
+        const contested = waiting.get(application.id);
+        if (contested) {
+          const status = element("span", "상위 희망 경합 대기");
+          status.className = "assignment-waiting";
+          placement.append(status, element("small", "전체 " + contested.rank + "순위 · " + jobLabel(contested.job)));
+        } else {
+          placement.textContent = job ? jobLabel(job) : "미배정";
+        }
+        row.insertCell().append(detailsButton(application));
+      }
+      if (!count) {
+        const cell = table.insertRow().insertCell();
+        cell.className = "empty";
+        cell.colSpan = 7;
+        cell.textContent = "등록된 신청서가 없습니다.";
+      }
+    }
+
+    function finishChange(message, replaceUnreadable = false) {
+      saveProgress(replaceUnreadable);
+      render();
+      showMessage(message);
+    }
+
+    function assignApplicant(application) {
+      const previous = jobsByApplicant(state).get(application.id);
+      const occupied = state.applications.get(state.assignments.get(selectedJob));
+      const changes = [];
+      if (previous) changes.push(application.name + "님의 기존 배정(" + jobLabel(previous) + ")이 해제됩니다.");
+      if (occupied) changes.push(occupied.name + "님의 배정이 해제됩니다.");
+      if (changes.length && !confirm(changes.join("\n") + "\n이 직무에 배정하시겠습니까?")) return;
+      if (previous) state.assignments.delete(previous);
+      state.assignments.set(selectedJob, application.id);
+      finishChange(application.name + "님 배정 · " + jobLabel(selectedJob));
+    }
+
+    function connectFilePicker(buttonId, inputId, onFiles) {
+      const input = byId(inputId);
+      byId(buttonId).addEventListener("click", () => input.click());
+      input.addEventListener("change", async () => {
+        const files = [...input.files];
+        input.value = "";
+        if (!files.length) return;
+        try {
+          await onFiles(files);
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      });
+    }
+
+    async function readJson(file) {
+      try {
+        return JSON.parse(await file.text());
+      } catch {
+        throw new Error("업무분장 JSON 파일을 읽을 수 없습니다.");
+      }
+    }
+
+    connectFilePicker("import-applications", "application-file", async files => {
+      const imports = await Promise.allSettled(files.map(async file => normalizeApplication(await readJson(file))));
+      let added = 0;
+      let duplicates = 0;
+      const errors = [];
+      imports.forEach((result, index) => {
+        try {
+          if (result.status === "rejected") throw result.reason;
+          if (addApplication(state, result.value)) added++;
+          else duplicates++;
+        } catch (error) {
+          errors.push(files[index].name + " · " + error.message);
+        }
+      });
+      if (added) {
+        saveProgress();
+        render();
+      }
+      showMessage("가져오기 " + added + "건 · 중복 " + duplicates + "건 · 실패 " + errors.length + "건", Boolean(errors.length), errors);
+    });
+
+    connectFilePicker("open-backup", "backup-file", async ([file]) => {
+      const document = await readJson(file);
+      const loaded = readSession(document, state.catalogText);
+      if ((state.applications.size || state.catalogText || unreadable) && !confirm("현재 작업을 이 백업으로 교체하시겠습니까?")) return;
+      state = loaded.state;
+      const removed = loaded.removed ? " · 목록에서 삭제된 직무의 배정 " + loaded.removed + "건 해제" : "";
+      finishChange("백업 열기 완료 · " + file.name + removed, true);
+    });
+
+    connectFilePicker("open-catalog", "catalog-file", async ([file]) => {
+      try {
+        if (!/\.txt$/i.test(file.name)) throw new Error("업무분장.txt 형식의 파일을 선택해 주세요.");
+        const bytes = await file.arrayBuffer();
+        const catalogText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        const catalog = parseCatalog(catalogText);
+        const removed = [...state.assignments.keys()].filter(job => !catalog.has(job));
+        if (removed.length && !confirm("새 목록에 없는 직무의 배정 " + removed.length + "건을 해제하시겠습니까?")) return;
+        for (const job of removed) state.assignments.delete(job);
+        state.catalog = catalog;
+        state.catalogText = catalogText;
+        saveProgress();
+        render();
+        showCatalogStatus(file.name + " 불러옴" + (removed.length ? " · 기존 배정 " + removed.length + "건 해제" : ""));
+      } catch (error) {
+        showCatalogStatus(error instanceof TypeError ? "UTF-8로 저장한 업무분장.txt를 선택해 주세요." : error.message, true);
+      }
+    });
+
+    function downloadFile(fileName, blob) {
+      const url = URL.createObjectURL(blob);
+      const link = element("a", "");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    byId("download-application").addEventListener("click", () => {
+      try {
+        const html = createApplicantHtml(applicantTemplate, state.catalog);
+        downloadFile("업무분장-신청.html", new Blob([html], { type: "text/html;charset=utf-8" }));
+        showCatalogStatus("내려받은 HTML을 교직원에게 보내세요.");
+      } catch (error) {
+        showCatalogStatus(error.message, true);
+      }
+    });
+    byId("download-backup").addEventListener("click", () => {
+      const backup = JSON.stringify(sessionDocument(state), null, 2);
+      downloadFile("업무분장 배정 결과.json", new Blob([backup], { type: "application/json" }));
+      showMessage("백업 다운로드를 요청했습니다.");
+    });
+    byId("export-excel").addEventListener("click", () => {
+      try {
+        const report = getResultReport(state);
+        downloadFile(report.title + ".xlsx", workbookBlob(report));
+        showMessage("엑셀 파일을 다운로드합니다.");
+      } catch {
+        showMessage("엑셀 파일을 만들 수 없습니다.", true);
+      }
+    });
+
+    function prepareResultPrint() {
+      const report = getResultReport(state);
+      const content = byId("result-report");
+      const summary = element("p", report.summary);
+      summary.className = "result-summary";
+      content.replaceChildren(element("h1", report.title), summary);
+      for (const [index, section] of report.tables.entries()) {
+        const table = document.createElement("table");
+        table.dataset.columns = section.headers.length;
+        table.setAttribute("aria-label", section.name);
+        const header = table.createTHead().insertRow();
+        for (const label of section.headers) {
+          const cell = element("th", label);
+          cell.scope = "col";
+          header.append(cell);
+        }
+        const body = table.createTBody();
+        for (const values of section.rows) {
+          const row = body.insertRow();
+          for (const value of values) row.insertCell().textContent = value;
+        }
+        if (index > 0) content.append(element("h2", section.name));
+        content.append(table);
+      }
+      document.title = report.title;
+    }
+
+    byId("export-pdf").addEventListener("click", () => window.print());
+    window.addEventListener("beforeprint", prepareResultPrint);
+    window.addEventListener("afterprint", () => { document.title = adminTitle; });
+
+    byId("auto-assign").addEventListener("click", () => {
+      const count = autoAssign(state);
+      const { waiting } = planAutoAssignments(state);
+      const status = [count && "자동 배정 " + count + "명", waiting.size && "상위 희망 경합 대기 " + waiting.size + "명"]
+        .filter(Boolean).join(" · ");
+      const message = status || "자동으로 배정할 수 있는 빈 직무가 없습니다.";
+      if (count) finishChange(message);
+      else showMessage(message);
+    });
+    byId("unassign").addEventListener("click", () => {
+      if (state.assignments.delete(selectedJob)) finishChange("배정 해제 · " + jobLabel(selectedJob));
+    });
+    byId("new-work").addEventListener("click", () => {
+      if (!confirm("현재 신청서와 배정 결과를 비우고 새 작업을 시작하시겠습니까?")) return;
+      state = newState(state.catalogText);
+      finishChange("새 작업을 시작했습니다.", true);
+    });
+    byId("data-menu").addEventListener("click", event => {
+      if (event.target.closest("button")) {
+        byId("data-menu").open = false;
+        byId("data-menu").querySelector("summary").focus();
+      }
+    });
+    byId("job-search").addEventListener("input", () => {
+      byId("job-list").scrollTop = 0;
+      showJobs(getCandidates(state));
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== storageKey && event.key !== null) return;
+      if (unsaved) return;
+      restore();
+      render();
+    });
+    window.addEventListener("beforeunload", event => {
+      if (!unsaved) return;
+      event.preventDefault();
+      event.returnValue = true;
+    });
+
+    restore();
+    render();
+  </script>
+</body>
+</html>
