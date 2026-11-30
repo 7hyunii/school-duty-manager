@@ -1,13 +1,12 @@
 # 로컬 검토 파일과 수동 테스트 신청서
 /.detail-review-*/
-/업무분장v1/test/
-/업무분장v2/test/
+test/
 /업무분장.hwpx
 *.hwp
 
 # 로컬 개발용 스크립트와 변경 메모
 /Build-DutyHtml.cjs
-/Test-DutyHtml.cjs
+Test-DutyHtml.cjs
 /UPDATE.md
 
 # 신청서와 배정 결과 내보내기 파일
