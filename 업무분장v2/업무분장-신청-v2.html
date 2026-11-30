@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027학년도 업무분장 및 담임 희망서</title>
+  <style>
+    :root {
+      --ink: #17182e;
+      --muted: #555a72;
+      --line: #e2e4ef;
+      --accent: #4938c2;
+      --accent-light: #edeafd;
+      --surface: #fff;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5fb; color: var(--ink); font: 1rem/1.55 Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+    h1, h2, p, dl, dd { margin: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar-inner, main { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.045em; }
+    .mark { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--accent); }
+    .mark::before { content: ""; width: 12px; height: 11px; border-block: 2px solid white; background: linear-gradient(white, white) left center / 8px 2px no-repeat; }
+    .year { color: var(--muted); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+    main { margin-block: 36px 56px; }
+    .hero {
+      position: relative; overflow: hidden; isolation: isolate; border-radius: 22px;
+      background: radial-gradient(ellipse at 100% 120%, #5049a3 0, transparent 65%), #24214f;
+      color: white; padding: 34px 36px; margin-bottom: 20px;
+    }
+    .hero::after { content: ""; position: absolute; z-index: -1; width: 270px; aspect-ratio: 1; right: 24px; top: -135px; border: 1px solid #d8d3ff38; border-radius: 50%; box-shadow: 0 0 0 28px #d8d3ff16, 0 0 0 56px #d8d3ff0e; }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); font-weight: 800; line-height: 1.2; letter-spacing: -.065em; }
+    .hero p { margin-top: 10px; color: #e0def8; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 285px; align-items: start; gap: 20px; }
+    .card, .guide { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 30px #24214f07; }
+    .card { padding: 25px 28px; }
+    .card + .card { margin-top: 14px; }
+    .section-head { margin-bottom: 17px; }
+    h2 { font-size: 1.17rem; line-height: 1.35; letter-spacing: -.04em; }
+    .section-head p, .guide p { margin-top: 5px; color: var(--muted); font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    label { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: .9rem; font-weight: 700; }
+    input, select, textarea, button { font: inherit; }
+    input, select, form textarea {
+      width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid #cbd0e3;
+      border-radius: 10px; background: #fcfcff; color: var(--ink); font-size: 1rem; font-weight: 400;
+    }
+    input::placeholder, textarea::placeholder { color: #60677e; }
+    input:focus, select:focus, textarea:focus { background-color: white; border-color: var(--accent); }
+    :focus-visible { outline: 3px solid #7060e0; outline-offset: 2px; }
+    .subject { grid-column: 1 / -1; }
+    .subject-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .subject-term { display: flex; align-items: center; gap: 5px; }
+    .subject-term:first-child { flex: 1 1 118px; max-width: 228px; }
+    .subject-term > [aria-hidden] { white-space: nowrap; }
+    .subject-fields select { width: 80px; }
+    .history-fields { display: grid; gap: 9px; }
+    .preference-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+    .preference-group { min-width: 0; margin: 0; padding: 10px 12px 13px; border: 1px solid var(--line); border-radius: 12px; }
+    .preference-group legend { padding-inline: 5px; font-size: .95rem; font-weight: 700; }
+    .priority { margin-bottom: 12px; }
+    .priority-options { display: flex; gap: 10px; }
+    .priority-options label { display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 44px; min-width: 88px; padding: 7px 12px; border: 1px solid #cbd0e3; border-radius: 10px; background: #fcfcff; cursor: pointer; }
+    .priority-options label:has(:checked) { border-color: var(--accent); background: var(--accent-light); }
+    .priority-options input { width: 17px; min-height: 0; height: 17px; margin: 0; accent-color: var(--accent); }
+    .priority p { margin-top: 6px; color: var(--muted); font-size: .875rem; }
+    .unavailable { color: var(--muted); font-size: .875rem; }
+    .preferences { display: grid; gap: 10px; }
+    .preference { grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; }
+    .rank { display: grid; place-items: center; min-height: 34px; border-radius: 8px; background: var(--accent-light); color: #4334a5; }
+    .select-wrap { position: relative; min-width: 0; }
+    select { appearance: none; padding-right: 34px; text-overflow: ellipsis; }
+    .select-wrap::after { content: ""; position: absolute; top: calc(50% - 5px); right: 15px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+    .signature { margin-top: 14px; align-items: end; }
+    .signature output { display: block; min-height: 44px; padding: 9px 0; font-size: 1rem; font-weight: 400; }
+    textarea { resize: vertical; }
+    .guide { position: sticky; top: 20px; padding: 22px; }
+    .guide-symbol { display: block; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 10px; background: var(--accent-light); position: relative; }
+    .guide-symbol::before { content: ""; position: absolute; inset: 8px 10px; border: 2px solid var(--accent); border-radius: 3px; }
+    .guide-symbol::after { content: ""; position: absolute; width: 6px; height: 2px; left: 14px; top: 15px; background: var(--accent); box-shadow: 0 4px var(--accent); }
+    .guide dl { display: grid; gap: 3px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .guide dt { color: var(--muted); font-size: .875rem; }
+    .guide dd { color: #4334a5; font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+    button { cursor: pointer; min-height: 46px; padding: 9px 18px; border: 1px solid transparent; border-radius: 11px; background: var(--accent); color: white; font-weight: 700; }
+    button:hover { background: #392aa5; }
+    #status { color: #225d4b; font-size: .9rem; }
+    #status[data-error="true"] { color: #a22532; }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .guide { position: static; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 15px; }
+      .guide-symbol { display: none; }
+      .guide dl { margin: 0; padding: 0; border: 0; }
+    }
+    @media (max-width: 520px) {
+      .topbar-inner, main { width: calc(100% - 28px); }
+      .topbar-inner { min-height: 57px; }
+      main { margin-block: 20px 36px; }
+      .hero, .card { padding: 20px 16px; }
+      .hero { border-radius: 18px; margin-bottom: 14px; }
+      .hero::after { right: -110px; }
+      .layout, .grid { gap: 12px; }
+      #history { grid-template-columns: minmax(0, 1fr); }
+      .guide { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .guide dl { grid-template-columns: max-content 1fr; align-items: baseline; gap: 4px 8px; }
+      .actions button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>학교 업무분장</div>
+      <span class="year">2027학년도</span>
+    </div>
+  </header>
+  <main>
+    <header class="hero">
+      <h1>2027학년도 업무분장 및 담임 희망서</h1>
+      <p>작성하신 희망은 배정 시 참고 자료로 사용하며, 희망과 다르게 배정될 수 있습니다.</p>
+    </header>
+    <div class="layout">
+      <form id="application">
+        <section class="card" aria-labelledby="profile-title">
+          <div class="section-head"><h2 id="profile-title">신청자 정보</h2></div>
+          <div class="grid">
+            <label>성명 <input id="applicant-name" name="name" autocomplete="name" required></label>
+            <label>성별 <input name="gender" required></label>
+            <label>연령 (만 나이) <input name="age" type="number" inputmode="numeric" min="1" max="120" required></label>
+            <label>연락처 <input name="phone" type="tel" autocomplete="tel"></label>
+            <div class="subject">
+              <label for="subject">과목</label>
+              <div class="subject-fields">
+                <span class="subject-term">
+                  <span aria-hidden="true">(</span>
+                  <input id="subject" name="subject" required>
+                  <span aria-hidden="true">)과</span>
+                </span>
+                <span class="subject-term">
+                  <span aria-hidden="true">중등(</span>
+                  <span class="select-wrap">
+                    <select name="certification" aria-label="중등 교원 자격 급수" required>
+                      <option value="">선택</option>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                    </select>
+                  </span>
+                  <span aria-hidden="true">)정</span>
+                </span>
+              </div>
+            </div>
+            <label>전임교 <input name="previous-school"></label>
+            <label>본교 경력 <input name="school-career" placeholder="예시) 3년 6개월"></label>
+            <label>총 경력 <input name="total-career" placeholder="예시) 10년 6개월"></label>
+            <label>본교 발령일 <input name="appointed-on" type="date"></label>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="history-title">
+          <div class="section-head">
+            <h2 id="history-title">담임 · 업무 · 부장 경력(이력)</h2>
+            <p>담임 경력은 맡았던 학년을 입력해 주세요.</p>
+          </div>
+          <div class="grid" id="history"></div>
+        </section>
+        <section class="card" aria-labelledby="choices-title">
+          <div class="section-head">
+            <h2 id="choices-title">담당업무 · 학급담임 · 부장교사 희망</h2>
+            <p>담당업무와 학급담임은 1~3희망을 서로 다르게 선택해 주세요. 부장교사를 희망하면 1~3희망을 모두 선택해 주세요.</p>
+          </div>
+          <fieldset class="preference-group priority" aria-describedby="priority-hint">
+            <legend>희망순위 (필수)</legend>
+            <div class="priority-options">
+              <label><input type="checkbox" name="priority" value="담임"> 담임</label>
+              <label><input type="checkbox" name="priority" value="업무"> 업무</label>
+            </div>
+            <p id="priority-hint">담임과 업무 중 우선 희망하는 항목 하나에 체크해 주세요.</p>
+          </fieldset>
+          <div class="preference-groups" id="preferences"></div>
+        </section>
+        <section class="card" aria-labelledby="notes-title">
+          <div class="section-head">
+            <h2 id="notes-title">특기사항</h2>
+            <p id="notes-hint">인사자문위원회에서 참고할 수 있도록 근무와 관련한 사항을 구체적으로 적어 주세요.</p>
+          </div>
+          <textarea id="notes" name="notes" rows="3" aria-labelledby="notes-title" aria-describedby="notes-hint"></textarea>
+          <div class="grid signature">
+            <label>작성일 <input name="written-on" type="date" required></label>
+            <label>작성자 <output id="author" for="applicant-name" aria-live="off">—</output></label>
+          </div>
+        </section>
+        <div class="actions">
+          <button type="submit">신청서 저장</button>
+          <p id="status" role="status"></p>
+        </div>
+      </form>
+      <aside class="guide" aria-labelledby="guide-title">
+        <div>
+          <span class="guide-symbol" aria-hidden="true"></span>
+          <h2 id="guide-title">신청서 제출</h2>
+          <p>신청서를 저장한 뒤 JSON 파일을 제출해 주세요.</p>
+        </div>
+        <dl>
+          <dt>제출 기한</dt><dd><time datetime="2026-12-04">2026. 12. 4.(금)</time></dd>
+          <dt>제출처</dt><dd>2층 교무실(교감) 또는 내부메일</dd>
+        </dl>
+      </aside>
+    </div>
+  </main>
+  <textarea id="default-catalog" hidden>
+[교무기획부]
+- 부장
+- 기획1
+- 기획2
+- 학적
+- 학생부(Neis)/장학/수상
+- 교무행정
+
+[교육과정부]
+- 부장
+- 기획1
+- 기획2
+- 일과
+
+[교육연구부]
+- 부장
+- 기획
+- 축제/동아리
+- 사서/문예
+
+[교육평가부]
+- 부장
+- 기획
+- 기초학력
+
+[인성안전부]
+- 부장
+- 기획1
+- 체육/스포츠클럽
+- 학교폭력
+- 안전/자치
+- 상담
+- 배움터지킴이
+
+[진로상담부]
+- 부장
+- 기획
+- 특수1
+- 특수2
+- 특수보조
+
+[과학정보부]
+- 부장
+- 기획
+- 정보화/방송
+
+[환경보건부]
+- 부장
+- 기획
+- 보건
+- 영양
+
+[1학년부]
+- 부장
+- 기획
+- 체험학습
+- 출결
+- 교복,장학
+- 생활지도(남)
+- 생활지도(여)
+- 평가
+- 방과후
+- 학생부
+
+[2학년부]
+- 부장
+- 기획
+- 현장체험 학습
+- 출결/위탁
+- 진학지도
+- 방과후
+- 장학 /특근매식
+- 멘토멘티 /야간자습
+- 학생부
+- 생활지도
+
+[3학년부]
+- 부장
+- 기획1
+- 기획2
+- 방과후/면접
+- 졸업
+- 학생부/봉사
+- 생활지도
+- 학력향상
+- 출결/장학
+- 진학
+  </textarea>
+  <script>
+    "use strict";
+
+    function parseCatalog(source) {
+      const catalog = new Map();
+      const seen = new Set();
+      let department = "";
+      for (const line of source.split(/\r?\n/)) {
+        const heading = line.match(/^\s*\[(.+)\]\s*$/);
+        const job = line.match(/^\s*-\s+(.+?)\s*$/);
+        if (heading) department = heading[1].trim();
+        if (!job) continue;
+        const title = job[1].trim();
+        if (!department || !title) throw new Error("부서명과 직무명을 확인해 주세요.");
+        const id = department + " | " + title;
+        const key = id.toLowerCase();
+        if (seen.has(key)) throw new Error("같은 부서에 중복된 직무가 있습니다. " + id);
+        seen.add(key);
+        catalog.set(id, { department, title, isHead: /부장(?:\s*\([^()]*\))?$/.test(title) });
+      }
+      if (!catalog.size) throw new Error("직무가 한 개 이상 있어야 합니다.");
+      return catalog;
+    }
+
+    const form = document.getElementById("application");
+    const status = document.getElementById("status");
+    const years = [2026, 2025, 2024, 2023];
+    const careerFields = [
+      ["homeroom", "담임", "2학년"],
+      ["head", "부장", "교육과정부장"],
+      ["duty", "부서 업무", "교무기획부 기획1"],
+    ];
+    let savedApplication;
+
+    for (const year of years) {
+      const fieldset = document.createElement("fieldset");
+      fieldset.className = "preference-group history-fields";
+      const legend = document.createElement("legend");
+      legend.textContent = year + "학년도";
+      fieldset.append(legend);
+      for (const [key, title, example] of careerFields) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.name = `${key}-${year}`;
+        input.placeholder = "예시) " + example;
+        label.append(title, input);
+        fieldset.append(label);
+      }
+      document.getElementById("history").append(fieldset);
+    }
+
+    const priorityFields = [...form.querySelectorAll('[name="priority"]')];
+    function validatePriority() {
+      priorityFields[0].setCustomValidity(priorityFields.some(field => field.checked) ? "" : "담임과 업무 중 우선 희망을 선택해 주세요.");
+    }
+    for (const field of priorityFields) {
+      field.addEventListener("change", () => {
+        if (field.checked) {
+          for (const other of priorityFields) if (other !== field) other.checked = false;
+        }
+        validatePriority();
+      });
+    }
+    validatePriority();
+
+    document.getElementById("applicant-name").addEventListener("input", event => {
+      document.getElementById("author").textContent = event.target.value.trim() || "—";
+    });
+
+    function jobOptions(jobs) {
+      const departments = new Map();
+      for (const [id, { department, title }] of jobs) {
+        if (!departments.has(department)) {
+          const group = document.createElement("optgroup");
+          group.label = department;
+          departments.set(department, group);
+        }
+        departments.get(department).append(new Option(department + " · " + title, id));
+      }
+      return [...departments.values()];
+    }
+
+    function showChoices(title, name, options, required) {
+      const group = document.createElement("fieldset");
+      group.className = "preference-group";
+      const legend = document.createElement("legend");
+      legend.textContent = title + (required ? " (필수)" : " (선택)");
+      group.append(legend);
+      document.getElementById("preferences").append(group);
+      if (!required && options.reduce((count, option) => count + option.childElementCount, 0) < 3) {
+        const notice = document.createElement("p");
+        notice.className = "unavailable";
+        notice.textContent = "부장교사 직무가 3개 미만이라 희망을 입력할 수 없습니다.";
+        group.append(notice);
+        return;
+      }
+      const rows = document.createElement("div");
+      rows.className = "preferences";
+      const fields = [];
+      for (const rank of [1, 2, 3]) {
+        const row = document.createElement("label");
+        row.className = "preference";
+        const badge = document.createElement("span");
+        badge.className = "rank";
+        badge.textContent = rank + "희망";
+        const wrap = document.createElement("span");
+        wrap.className = "select-wrap";
+        const field = document.createElement("select");
+        field.name = name;
+        field.setAttribute("aria-label", `${title} ${rank}희망`);
+        field.append(new Option("선택", ""), ...options.map(option => option.cloneNode(true)));
+        wrap.append(field);
+        row.append(badge, wrap);
+        rows.append(row);
+        fields.push(field);
+      }
+      group.append(rows);
+
+      function validateChoices() {
+        const allRequired = required || fields.some(field => field.value);
+        const picked = new Set();
+        for (const field of fields) {
+          field.required = allRequired;
+          field.setCustomValidity(picked.has(field.value) ? `${title}의 1~3희망은 서로 다르게 선택해 주세요.` : "");
+          if (field.value) picked.add(field.value);
+        }
+      }
+      group.addEventListener("change", validateChoices);
+      validateChoices();
+    }
+
+    function downloadJson(fileName, value) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    const catalog = [...parseCatalog(document.getElementById("default-catalog").value)];
+    const duties = catalog.filter(([, job]) => !job.isHead && !/학년\s*부/.test(job.department));
+    showChoices("담당업무", "duty-choice", jobOptions(duties), true);
+    showChoices("학급담임", "homeroom-choice", [1, 2, 3].map(grade => new Option(grade + "학년", grade)), true);
+    showChoices("부장교사", "head-choice", jobOptions(catalog.filter(([, job]) => job.isHead)), false);
+
+    function careerSummary(entry) {
+      return careerFields.filter(([key]) => entry[key]).map(([key, title]) => `${title} ${entry[key]}`).join(" · ") || "없음";
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      try {
+        const fields = new FormData(form);
+        const text = key => fields.get(key).trim();
+        const name = text("name");
+        const gender = text("gender");
+        const subject = text("subject");
+        if (!name || !gender || !subject) throw new Error("성명, 성별, 과목을 입력해 주세요.");
+
+        const heads = fields.getAll("head-choice").filter(Boolean);
+        const duties = fields.getAll("duty-choice");
+        const homeroomChoices = fields.getAll("homeroom-choice").map(Number);
+        const career = years.map(year => ({
+          year,
+          homeroom: text(`homeroom-${year}`),
+          head: text(`head-${year}`),
+          duty: text(`duty-${year}`),
+        }));
+        const details = {
+          schoolYear: 2027,
+          priority: text("priority"),
+          homeroomChoices,
+          phone: text("phone"),
+          previousSchool: text("previous-school"),
+          schoolCareer: text("school-career"),
+          totalCareer: text("total-career"),
+          appointedOn: text("appointed-on"),
+          writtenOn: text("written-on"),
+          certification: Number(fields.get("certification")),
+          career,
+          remarks: text("notes"),
+        };
+        // Keep the added fields visible in the existing collection screen's notes.
+        const notes = [
+          "우선 희망 · " + details.priority,
+          "학급담임 · " + homeroomChoices.map((grade, index) => `${index + 1}희망 ${grade}학년`).join(" / "),
+          details.phone && "연락처 · " + details.phone,
+          details.previousSchool && "전임교 · " + details.previousSchool,
+          details.schoolCareer && "본교 경력 · " + details.schoolCareer,
+          details.totalCareer && "총 경력 · " + details.totalCareer,
+          details.appointedOn && "본교 발령일 · " + details.appointedOn,
+          "2023학년도 · " + careerSummary(career.at(-1)),
+          "작성일 · " + details.writtenOn,
+          details.remarks && "\n특기사항\n" + details.remarks,
+        ].filter(Boolean).join("\n");
+        const application = {
+          kind: "school-duty-application-v3",
+          name,
+          choices: [...heads, ...duties],
+          headChoiceCount: heads.length,
+          gender,
+          age: Number(fields.get("age")),
+          subject: `${subject}과 중등 ${details.certification}정`,
+          history: career.slice(0, 3).map(entry => ({ year: entry.year, duty: careerSummary(entry) })),
+          notes,
+          details,
+        };
+        const content = JSON.stringify(application);
+        const id = savedApplication?.content === content ? savedApplication.id : crypto.randomUUID();
+        const safeName = application.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
+        downloadJson("업무분장 신청서 - " + safeName + ".json", { id, ...application });
+        savedApplication = { content, id };
+        status.textContent = "신청서를 저장했습니다. 다운로드한 JSON 파일을 제출해 주세요.";
+        status.dataset.error = "false";
+      } catch (error) {
+        status.textContent = error.message;
+        status.dataset.error = "true";
+      }
+    });
+  </script>
+</body>
+</html>
