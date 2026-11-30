@@ -1,7 +1,9 @@
 # 로컬 검토 파일과 수동 테스트 신청서
 /.detail-review-*/
-/test/* - 테스트 신청자 *.json
+/업무분장v1/test/
+/업무분장v2/test/
 /업무분장.hwpx
+*.hwp
 
 # 로컬 개발용 스크립트와 변경 메모
 /Build-DutyHtml.cjs
