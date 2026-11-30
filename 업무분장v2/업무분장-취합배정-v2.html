@@ -218,9 +218,9 @@
       #result-report th { border-block: 1px solid #858ba3; background: none; color: #24214f; }
       #result-report table[data-columns="6"] th:nth-child(1) { width: 16%; }
       #result-report table[data-columns="6"] th:nth-child(2) { width: 17%; }
-      #result-report table[data-columns="6"] th:nth-child(3) { width: 30%; }
-      #result-report table[data-columns="6"] th:nth-child(4) { width: 13%; }
-      #result-report table[data-columns="6"] th:nth-child(5) { width: 13%; }
+      #result-report table[data-columns="6"] th:nth-child(3) { width: 26%; }
+      #result-report table[data-columns="6"] th:nth-child(4) { width: 8%; }
+      #result-report table[data-columns="6"] th:nth-child(5) { width: 22%; }
       #result-report table[data-columns="6"] th:nth-child(6) { width: 11%; }
       #result-report table[data-columns="2"] { width: 60%; min-width: 65mm; }
       #result-report td:first-child { font-weight: 400; }
@@ -264,6 +264,7 @@
         <dl class="catalog-counts" aria-label="신청 가능한 직무 수">
           <div><dt>부장교사</dt><dd id="head-job-count"></dd></div>
           <div><dt>담당업무</dt><dd id="other-job-count"></dd></div>
+          <div><dt>학급담임 세부 업무</dt><dd id="homeroom-job-count"></dd></div>
         </dl>
       </div>
       <input type="file" id="catalog-file" accept=".txt,text/plain" hidden>
@@ -535,7 +536,7 @@
         &lt;section class="card" aria-labelledby="choices-title">
           &lt;div class="section-head">
             &lt;h2 id="choices-title">담당업무 · 학급담임 · 부장교사 희망&lt;/h2>
-            &lt;p>담당업무와 학급담임은 1~3희망을 서로 다르게 선택해 주세요. 부장교사를 희망하면 1~3희망을 모두 선택해 주세요.&lt;/p>
+            &lt;p>담당업무는 서로 다른 직무를 고르세요. 학급담임은 각 순위에서 서로 다른 학년의 학년부 업무를 바로 고르세요. 부장교사를 희망하면 1~3희망을 모두 선택해 주세요.&lt;/p>
           &lt;/div>
           &lt;fieldset class="preference-group priority" aria-describedby="priority-hint">
             &lt;legend>희망순위 (필수)&lt;/legend>
@@ -747,7 +748,7 @@
       return [...departments.values()];
     }
 
-    function showChoices(title, name, options, required) {
+    function showChoices(title, name, options, required, choiceKey = value => value) {
       const group = document.createElement("fieldset");
       group.className = "preference-group";
       const legend = document.createElement("legend");
@@ -788,8 +789,9 @@
         const picked = new Set();
         for (const field of fields) {
           field.required = allRequired;
-          field.setCustomValidity(picked.has(field.value) ? `${title}의 1~3희망은 서로 다르게 선택해 주세요.` : "");
-          if (field.value) picked.add(field.value);
+          const key = choiceKey(field.value);
+          field.setCustomValidity(picked.has(key) ? `${title}의 1~3희망은 서로 다르게 선택해 주세요.` : "");
+          if (field.value) picked.add(key);
         }
       }
       group.addEventListener("change", validateChoices);
@@ -805,10 +807,23 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    function homeroomGrade(department) {
+      return Number(department.match(/^([123])\s*학년\s*부$/)?.[1]);
+    }
+
+    function homeroomChoiceGrade(choice) {
+      return homeroomGrade(choice.split(" | ", 1)[0]) || Number(choice);
+    }
+
     const catalog = [...parseCatalog(document.getElementById("default-catalog").value)];
-    const duties = catalog.filter(([, job]) => !job.isHead &amp;&amp; !/학년\s*부/.test(job.department));
+    const duties = catalog.filter(([, job]) => !job.isHead &amp;&amp; !homeroomGrade(job.department));
+    const homeroomOptions = [1, 2, 3].flatMap(grade => {
+      const jobs = catalog.filter(([, job]) => !job.isHead &amp;&amp; homeroomGrade(job.department) === grade);
+      return jobs.length ? jobOptions(jobs) : new Option(grade + "학년", String(grade));
+    });
+
     showChoices("담당업무", "duty-choice", jobOptions(duties), true);
-    showChoices("학급담임", "homeroom-choice", [1, 2, 3].map(grade => new Option(grade + "학년", grade)), true);
+    showChoices("학급담임", "homeroom-choice", homeroomOptions, true, homeroomChoiceGrade);
     showChoices("부장교사", "head-choice", jobOptions(catalog.filter(([, job]) => job.isHead)), false);
 
     function careerSummary(entry) {
@@ -827,7 +842,9 @@
 
         const heads = fields.getAll("head-choice").filter(Boolean);
         const duties = fields.getAll("duty-choice");
-        const homeroomChoices = fields.getAll("homeroom-choice").map(Number);
+        const homeroom = fields.getAll("homeroom-choice");
+        const homeroomChoices = homeroom.map(homeroomChoiceGrade);
+        const homeroomDuties = homeroom.map(choice => choice.includes(" | ") ? choice : "");
         const career = years.map(year => ({
           year,
           homeroom: text(`homeroom-${year}`),
@@ -838,6 +855,7 @@
           schoolYear: 2027,
           priority: text("priority"),
           homeroomChoices,
+          homeroomDuties,
           phone: text("phone"),
           previousSchool: text("previous-school"),
           schoolCareer: text("school-career"),
@@ -851,7 +869,10 @@
         // Keep the added fields visible in the existing collection screen's notes.
         const notes = [
           "우선 희망 · " + details.priority,
-          "학급담임 · " + homeroomChoices.map((grade, index) => `${index + 1}희망 ${grade}학년`).join(" / "),
+          "학급담임 · " + homeroomChoices.map((grade, index) => {
+            const duty = homeroomDuties[index];
+            return `${index + 1}희망 ${duty.replace(" | ", " · ") || grade + "학년"}`;
+          }).join(" / "),
           details.phone &amp;&amp; "연락처 · " + details.phone,
           details.previousSchool &amp;&amp; "전임교 · " + details.previousSchool,
           details.schoolCareer &amp;&amp; "본교 경력 · " + details.schoolCareer,
@@ -985,8 +1006,12 @@
       return /부장(?:\s*\([^()]*\))?$/.test(title);
     }
 
+    function homeroomGrade(department) {
+      return Number(department.match(/^([123])\s*학년\s*부$/)?.[1]);
+    }
+
     function isApplicantDuty({ department, title }) {
-      return !isHeadJob(title) && !/학년\s*부/.test(department);
+      return !isHeadJob(title) && !homeroomGrade(department);
     }
 
     function parseCatalog(source) {
@@ -1014,7 +1039,7 @@
       if (!catalogField.test(template)) throw new Error("신청서 양식을 찾을 수 없습니다.");
       const jobs = [...catalog.values()];
       if (jobs.filter(isApplicantDuty).length < 3) {
-        throw new Error("신청 양식에는 학년부를 제외한 담당업무가 3개 이상 필요합니다.");
+        throw new Error("신청 양식에는 담당업무가 3개 이상 필요합니다.");
       }
       const departments = new Map();
       for (const { department, title } of jobs) {
@@ -1027,7 +1052,7 @@
     }
 
     function normalizeDetails(details) {
-      const { schoolYear, priority, homeroomChoices, certification, career } = details;
+      const { schoolYear, priority, homeroomChoices, homeroomDuties, certification, career } = details;
       const fields = ["phone", "previousSchool", "schoolCareer", "totalCareer", "appointedOn", "writtenOn", "remarks"];
       if (schoolYear !== 2027 || !["담임", "업무"].includes(priority) || ![1, 2].includes(certification) ||
           !Array.isArray(homeroomChoices) || homeroomChoices.length !== 3 || ![1, 2, 3].every(grade => homeroomChoices.includes(grade)) ||
@@ -1038,8 +1063,19 @@
         entry?.year === 2026 - index && [entry.homeroom, entry.head, entry.duty].every(value => typeof value === "string"))) {
         throw new Error("2023~2026학년도 경력을 확인해 주세요.");
       }
+      if (homeroomDuties !== undefined && (!Array.isArray(homeroomDuties) || homeroomDuties.length !== 3 ||
+          !homeroomChoices.every((grade, index) => {
+            const job = homeroomDuties[index];
+            if (typeof job !== "string") return false;
+            if (!job) return true;
+            const [department, title] = job.split(" | ", 2);
+            return homeroomGrade(department) === grade && title?.trim() && !isHeadJob(job.trimEnd());
+          }))) {
+        throw new Error("학급담임 희망 학년과 세부 업무를 확인해 주세요.");
+      }
       return {
         schoolYear, priority, homeroomChoices, certification,
+        ...(homeroomDuties === undefined ? {} : { homeroomDuties }),
         ...Object.fromEntries(fields.map(key => [key, details[key].trim()])),
         career: career.map(({ year, homeroom, head, duty }) => ({ year, homeroom: homeroom.trim(), head: head.trim(), duty: duty.trim() })),
       };
@@ -1076,6 +1112,10 @@
             throw new Error("2027학년도 신청서의 담당업무와 부장교사 희망 순위를 확인해 주세요.");
           }
           application.details = normalizeDetails(details);
+          if (application.details.homeroomDuties &&
+              choices.slice(headChoiceCount).some(job => homeroomGrade(job.split(" | ", 1)[0]))) {
+            throw new Error("학년부 세부 업무는 학급담임 희망에서 선택해 주세요.");
+          }
         }
       }
       if (kind === "school-duty-application-v1") return application;
@@ -1094,7 +1134,8 @@
       return { ...application, gender: gender.trim(), age, subject: subject.trim(), history: entries, notes: (notes ?? "").trim() };
     }
 
-    function rankLabel(application, rank) {
+    function rankLabel(application, rank, homeroom) {
+      if (homeroom) return "학급담임 " + rank + "희망";
       const heads = application.headChoiceCount;
       if (heads === undefined) return rank + "순위";
       const choice = rank <= heads ? "부장교사 " + rank : "담당업무 " + (rank - heads);
@@ -1132,8 +1173,10 @@
       for (const entry of document.assignments) {
         const job = typeof entry?.job === "string" && entry.job.toLowerCase();
         const id = typeof entry?.application === "string" && entry.application.toLowerCase();
+        const application = state.applications.get(id);
         if (!job || !id || seenJobs.has(job) || seenApplicants.has(id) ||
-            !state.applications.get(id)?.choices.some(choice => choice.toLowerCase() === job)) {
+            !application || ![...application.choices, ...(application.details?.homeroomDuties ?? [])]
+              .some(choice => choice.toLowerCase() === job)) {
           throw new Error("결과 파일에 잘못된 배정 또는 중복 배정이 있습니다.");
         }
         seenJobs.add(job);
@@ -1158,6 +1201,8 @@
       const candidates = new Map(Array.from(state.catalog.keys(), key => [key, []]));
       for (const application of state.applications.values()) {
         application.choices.forEach((job, index) => candidates.get(job.toLowerCase())?.push({ application, rank: index + 1 }));
+        application.details?.homeroomDuties?.forEach((job, index) =>
+          candidates.get(job.toLowerCase())?.push({ application, rank: index + 1, homeroom: true }));
       }
       return candidates;
     }
@@ -1171,8 +1216,8 @@
       let count = 0;
       for (const [job, candidates] of getCandidates(state)) {
         if (state.assignments.has(job)) continue;
-        const firstChoices = candidates.filter(({ application, rank }) =>
-          rank === 1 || rank === (application.headChoiceCount ?? 0) + 1);
+        const firstChoices = candidates.filter(({ application, rank, homeroom }) =>
+          !homeroom && (rank === 1 || rank === (application.headChoiceCount ?? 0) + 1));
         if (firstChoices.length !== 1) continue;
         const [{ application, rank }] = firstChoices;
         if (rank !== 1 || assigned.has(application.id)) continue;
@@ -1187,7 +1232,8 @@
       const jobs = jobsByApplicant(state);
       const rows = Array.from(state.catalog, ([key, job]) => {
         const applicant = state.applications.get(state.assignments.get(key));
-        return [job.department, isHeadJob(job.title) ? "부장교사" : "담당업무", job.title,
+        const group = isHeadJob(job.title) ? "부장교사" : homeroomGrade(job.department) ? "학급담임" : "담당업무";
+        return [job.department, group, job.title,
           applicant?.name ?? "", applicant?.subject ?? "", applicant ? "배정 완료" : "빈 직무"];
       });
       const unassigned = [...state.applications.values()]
@@ -1389,11 +1435,13 @@
       const jobs = [...state.catalog.values()];
       const departments = new Set(jobs.map(job => job.department));
       const heads = jobs.filter(job => isHeadJob(job.title)).length;
+      const duties = jobs.filter(isApplicantDuty).length;
       const label = state.catalogText ? "학교 직무 목록" : "기본 직무 목록";
       status.textContent = label + " · " + departments.size + "개 부서 · " + state.catalog.size + "개 직무" + (text ? "  /  " + text : "");
       status.dataset.error = error;
       byId("head-job-count").textContent = heads + "개";
-      byId("other-job-count").textContent = jobs.filter(isApplicantDuty).length + "개";
+      byId("other-job-count").textContent = duties + "개";
+      byId("homeroom-job-count").textContent = jobs.length - heads - duties + "개";
     }
 
     function showMessage(text, error = false, errors = []) {
@@ -1470,6 +1518,13 @@
       return state.catalog.get(job.toLowerCase())?.label ?? job + " (목록에 없음)";
     }
 
+    function homeroomLabels(details) {
+      return details?.homeroomChoices.map((grade, index) => {
+        const duty = details.homeroomDuties?.[index];
+        return duty ? jobLabel(duty) : grade + "학년";
+      }) ?? [];
+    }
+
     function personName(name, job) {
       const identity = element("div", "");
       identity.className = "person-name";
@@ -1522,7 +1577,7 @@
       byId("unassign").disabled = !assigned;
       const list = byId("candidate-list");
       list.replaceChildren();
-      for (const { application, rank } of candidates.get(selectedJob)) {
+      for (const { application, rank, homeroom } of candidates.get(selectedJob)) {
         const job = jobs.get(application.id);
         const row = element("div", "");
         row.className = "candidate";
@@ -1531,7 +1586,7 @@
         profile.className = "candidate-profile";
         const placement = job ? " · " + jobLabel(job) + " 배정" : "";
         const priority = application.details ? " · 우선 희망 " + application.details.priority : "";
-        profile.append(personName(application.name, job), element("small", rankLabel(application, rank) + priority + placement));
+        profile.append(personName(application.name, job), element("small", rankLabel(application, rank, homeroom) + priority + placement));
         const assign = button(job === selectedJob ? "배정 완료" : "배정", () => assignApplicant(application), application.name + " 배정");
         assign.disabled = job === selectedJob;
         const actions = element("div", "");
@@ -1552,7 +1607,7 @@
       const { choices, headChoiceCount: heads, details } = application;
       const groups = heads === undefined ? [["", choices.map(jobLabel)]] : [
         ["담당업무", choices.slice(heads).map(jobLabel)],
-        ["학급담임", details?.homeroomChoices.map(grade => grade + "학년") ?? []],
+        ["학급담임", homeroomLabels(details)],
         ["부장교사", choices.slice(0, heads).map(jobLabel)],
       ];
       const sections = groups.filter(([, labels]) => labels.length).map(([title, labels]) => {
@@ -1681,7 +1736,7 @@
         for (const value of values) row.insertCell().textContent = value;
         const homeroom = row.insertCell();
         homeroom.className = "preference-cell";
-        if (details) homeroom.append(preferenceList(details.homeroomChoices.map(grade => grade + "학년"), rank => rank + "희망"));
+        if (details) homeroom.append(preferenceList(homeroomLabels(details), rank => rank + "희망"));
         else homeroom.textContent = "—";
         const preferences = row.insertCell();
         preferences.className = "preference-cell job-preferences";

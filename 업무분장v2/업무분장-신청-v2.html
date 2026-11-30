@@ -167,7 +167,7 @@
         <section class="card" aria-labelledby="choices-title">
           <div class="section-head">
             <h2 id="choices-title">담당업무 · 학급담임 · 부장교사 희망</h2>
-            <p>담당업무와 학급담임은 1~3희망을 서로 다르게 선택해 주세요. 부장교사를 희망하면 1~3희망을 모두 선택해 주세요.</p>
+            <p>담당업무는 서로 다른 직무를 고르세요. 학급담임은 각 순위에서 서로 다른 학년의 학년부 업무를 바로 고르세요. 부장교사를 희망하면 1~3희망을 모두 선택해 주세요.</p>
           </div>
           <fieldset class="preference-group priority" aria-describedby="priority-hint">
             <legend>희망순위 (필수)</legend>
@@ -379,7 +379,7 @@
       return [...departments.values()];
     }
 
-    function showChoices(title, name, options, required) {
+    function showChoices(title, name, options, required, choiceKey = value => value) {
       const group = document.createElement("fieldset");
       group.className = "preference-group";
       const legend = document.createElement("legend");
@@ -420,8 +420,9 @@
         const picked = new Set();
         for (const field of fields) {
           field.required = allRequired;
-          field.setCustomValidity(picked.has(field.value) ? `${title}의 1~3희망은 서로 다르게 선택해 주세요.` : "");
-          if (field.value) picked.add(field.value);
+          const key = choiceKey(field.value);
+          field.setCustomValidity(picked.has(key) ? `${title}의 1~3희망은 서로 다르게 선택해 주세요.` : "");
+          if (field.value) picked.add(key);
         }
       }
       group.addEventListener("change", validateChoices);
@@ -437,10 +438,23 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    function homeroomGrade(department) {
+      return Number(department.match(/^([123])\s*학년\s*부$/)?.[1]);
+    }
+
+    function homeroomChoiceGrade(choice) {
+      return homeroomGrade(choice.split(" | ", 1)[0]) || Number(choice);
+    }
+
     const catalog = [...parseCatalog(document.getElementById("default-catalog").value)];
-    const duties = catalog.filter(([, job]) => !job.isHead && !/학년\s*부/.test(job.department));
+    const duties = catalog.filter(([, job]) => !job.isHead && !homeroomGrade(job.department));
+    const homeroomOptions = [1, 2, 3].flatMap(grade => {
+      const jobs = catalog.filter(([, job]) => !job.isHead && homeroomGrade(job.department) === grade);
+      return jobs.length ? jobOptions(jobs) : new Option(grade + "학년", String(grade));
+    });
+
     showChoices("담당업무", "duty-choice", jobOptions(duties), true);
-    showChoices("학급담임", "homeroom-choice", [1, 2, 3].map(grade => new Option(grade + "학년", grade)), true);
+    showChoices("학급담임", "homeroom-choice", homeroomOptions, true, homeroomChoiceGrade);
     showChoices("부장교사", "head-choice", jobOptions(catalog.filter(([, job]) => job.isHead)), false);
 
     function careerSummary(entry) {
@@ -459,7 +473,9 @@
 
         const heads = fields.getAll("head-choice").filter(Boolean);
         const duties = fields.getAll("duty-choice");
-        const homeroomChoices = fields.getAll("homeroom-choice").map(Number);
+        const homeroom = fields.getAll("homeroom-choice");
+        const homeroomChoices = homeroom.map(homeroomChoiceGrade);
+        const homeroomDuties = homeroom.map(choice => choice.includes(" | ") ? choice : "");
         const career = years.map(year => ({
           year,
           homeroom: text(`homeroom-${year}`),
@@ -470,6 +486,7 @@
           schoolYear: 2027,
           priority: text("priority"),
           homeroomChoices,
+          homeroomDuties,
           phone: text("phone"),
           previousSchool: text("previous-school"),
           schoolCareer: text("school-career"),
@@ -483,7 +500,10 @@
         // Keep the added fields visible in the existing collection screen's notes.
         const notes = [
           "우선 희망 · " + details.priority,
-          "학급담임 · " + homeroomChoices.map((grade, index) => `${index + 1}희망 ${grade}학년`).join(" / "),
+          "학급담임 · " + homeroomChoices.map((grade, index) => {
+            const duty = homeroomDuties[index];
+            return `${index + 1}희망 ${duty.replace(" | ", " · ") || grade + "학년"}`;
+          }).join(" / "),
           details.phone && "연락처 · " + details.phone,
           details.previousSchool && "전임교 · " + details.previousSchool,
           details.schoolCareer && "본교 경력 · " + details.schoolCareer,
